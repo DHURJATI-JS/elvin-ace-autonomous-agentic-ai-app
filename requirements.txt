@@ -57,7 +57,7 @@ feedparser>=6.0
 av>=14.0  # PyAV (BSD-3): reads videos / audio (probe, keyframes, audio track); its wheels bundle FFmpeg (LGPL)
 
 # browser automation + OCR
-playwright>=1.49
+playwright>=1.66.1
 rapidocr-onnxruntime>=1.4 ; python_version < "3.13"
 rapidocr>=3.0 ; python_version >= "3.13"
 onnxruntime>=1.20
