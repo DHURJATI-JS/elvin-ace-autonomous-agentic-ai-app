@@ -1,0 +1,84 @@
+# Elvin Ace - runtime requirements (Python 3.13, tested on Windows 11 + Docker Desktop).
+# Optional heavy model runtimes (FLUX sd-server, ACE-Step, Chatterbox voice clone, Whisper turbo)
+# live in their own folders/venvs and are started on demand by app/services/model_manager.py.
+
+# web
+fastapi>=0.166,<1
+starlette>=1.10,<2
+uvicorn[standard]>=0.56
+jinja2>=3.1.6,<4
+markupsafe>=3.0,<4
+python-multipart>=0.0.34
+python-socketio>=5.13
+
+# database: PostgreSQL + pgvector (aiosqlite only for the unit tests)
+sqlalchemy[asyncio,postgresql-asyncpg,aiosqlite]>=2.1.10,<2.2
+pgvector>=0.5.1,<0.6
+alembic>=1.20,<2
+
+# settings
+pydantic>=2.14,<3
+pydantic-settings>=2.16,<3
+python-dotenv>=1.2,<2
+
+# security
+bcrypt>=5.1,<6
+itsdangerous>=2.2,<3
+secweb>=2.0,<3
+cryptography>=44
+regex>=2025.1.1
+jsonschema>=4.23
+
+# rate limiting + cache + queue
+slowapi>=0.1.10,<0.2
+limits>=5.8,<6
+redis>=8.2,<9
+
+# assets
+rjsmin>=1.3,<2
+rcssmin>=1.3,<2
+
+# AI gateway clients / HTTP
+openai>=3.66,<4
+httpx>=0.28
+anyio>=4.10
+
+# documents, data, media
+python-docx>=1.1
+openpyxl>=3.1
+python-pptx>=1.0
+pypdf>=5.0
+pypdfium2>=5.0  # optional: renders the first page of PDFs for previews
+pandas>=2.2
+numpy>=2.1
+pillow>=11.0
+markdown-it-py>=3.0
+feedparser>=6.0
+av>=14.0  # PyAV (BSD-3): reads videos / audio (probe, keyframes, audio track); its wheels bundle FFmpeg (LGPL)
+
+# browser automation + OCR
+playwright>=1.49
+rapidocr-onnxruntime>=1.4 ; python_version < "3.13"
+rapidocr>=3.0 ; python_version >= "3.13"
+onnxruntime>=1.20
+pytesseract>=0.3.13
+
+# mail
+aiosmtplib>=3.0
+aioimaplib>=2.0
+
+# system
+psutil>=6.0
+
+# device agent for "This PC" (agent/elvin_agent.py, run by the server from this venv - keep in step with
+# agent/requirements.txt; python-socketio, pillow, psutil, rapidocr, onnxruntime and numpy are listed above)
+aiohttp>=3.9        # transport of the agent's asyncio Socket.IO client
+mss>=9.0            # screenshots
+pyautogui>=0.9.54   # mouse / keyboard (fail-safe: mouse into a screen corner aborts)
+
+# load testing (Code -> Load Test runs Locust headless)
+locust>=2.32
+# Windows UI Automation for the device agent's find/click/fill by name (agent/elvin_agent.py)
+uiautomation>=2.0.20; sys_platform == "win32"
+# spelling help for reading messy prompts (app/services/text_fix.py; MIT)
+symspellpy>=6.7

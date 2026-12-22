@@ -1,0 +1,57 @@
+# Elvin Ace CI. Two jobs run in parallel:
+#   lint   ruff (same rules as `.venv\Scripts\python.exe -m ruff check .`) and scripts/check_publish_safe.py
+#   tests  the full pytest suite on Windows / Python 3.13, the platform the app is built and run on.
+#          SQLite + fakes: no Postgres, Redis, ClamAV, GPU or model servers are needed. Tests that
+#          need a real service skip themselves (e.g. TEST_CLAMAV=host:port enables the clamd tests).
+# Live checks against the real services and models (scripts/e2e_check.py, the Locust stress runs
+# at /results) need the local machine and are not part of CI.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# The job token may only read the repository: no job needs to write anything.
+permissions:
+  contents: read
+
+# A new push cancels the CI run that is still going for the same branch or pull request.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONUTF8: "1"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      # uvx runs ruff in a throwaway environment: the project's dependencies are not needed.
+      - name: Ruff (same version range as requirements-dev.txt)
+        run: uvx --from "ruff>=0.17,<0.18" ruff check .
+      # Secrets, personal data, big / binary files and training-data format (standard library only; see
+      # docs/PUBLISHING.md). Fixtures that are not real data go into scripts/publish_allowlist.json with a reason.
+      - name: Publish safety check
+        run: python3 scripts/check_publish_safe.py
+
+  tests:
+    name: pytest (Windows, Python 3.13)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Install dependencies
+        run: |
+          uv venv --python 3.13 .venv
+          uv pip install --python .venv\Scripts\python.exe -r requirements-dev.txt
+      # The built-in browser tests drive a real headless Chromium.
+      - name: Install Chromium for Playwright
+        run: .venv\Scripts\python.exe -m playwright install chromium
+      - name: Pytest (SQLite + fakes, no external services)
+        run: .venv\Scripts\python.exe -m pytest tests -q --timeout=300

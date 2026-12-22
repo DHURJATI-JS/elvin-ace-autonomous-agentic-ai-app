@@ -1,0 +1,10 @@
+# Optional: in-process sentence-transformers embeddings (EMBEDDINGS_BACKEND=local).
+# Not needed with EMBEDDINGS_BACKEND=openai (the default in .env) or hash.
+#
+# On Linux install the CPU-only torch wheel first (the default wheel bundles CUDA, ~2.5 GB):
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+# Elvin Ace does not need this file: its embeddings come from the managed llama-server
+# (EMBEDDINGS_BACKEND=openai, Qwen3-Embedding). Install it only to try the local backend.
+sentence-transformers>=6.3,<7
+transformers>=5.27,<6
+torch>=2.15

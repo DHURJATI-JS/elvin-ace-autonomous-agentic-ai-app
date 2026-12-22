@@ -1,0 +1,11 @@
+# Tests, lint and stress tests: pip install -r requirements-dev.txt (includes the runtime requirements).
+-r requirements.txt
+
+pytest>=9.2,<10
+pytest-asyncio>=1.5,<2
+pytest-timeout>=2.3
+fakeredis>=2.41,<3
+httpx2>=2.18,<3
+ruff>=0.17,<0.18
+locust>=2.32
+aiohttp>=3.10

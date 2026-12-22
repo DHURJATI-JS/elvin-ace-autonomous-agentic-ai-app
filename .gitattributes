@@ -1,0 +1,25 @@
+# Git decides which files are text and stores them with LF line endings in the repository.
+* text=auto
+
+# Shell scripts must keep LF (bash fails on CRLF); Windows scripts prefer CRLF.
+# The Makefile recipes and the Dockerfile's RUN lines are run by a Linux shell too.
+*.sh  text eol=lf
+Makefile text eol=lf
+Dockerfile text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Built-in skills are pinned by the SHA-256 of their bytes (app/skills/builtin.lock.json): a checkout that turned their
+# line endings into CRLF would make every one of them "tampered". Keep LF in every checkout, Windows included.
+skills/** text eol=lf
+app/skills/builtin.lock.json text eol=lf
+
+# Training data is portable and byte-for-byte reproducible (scripts/export_training_data.py writes LF): keep LF in
+# every checkout, Windows included, so a re-export never rewrites unchanged files.
+training/** text eol=lf
+
+# Never change line endings in images or show them as text diffs.
+*.png binary
+*.jpg binary
+*.ico binary
