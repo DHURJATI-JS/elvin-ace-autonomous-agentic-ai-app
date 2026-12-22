@@ -1,0 +1,90 @@
+# Device controller
+
+> Controls the computers you paired with Elvin Ace: apps, websites, documents, clicks, typing, Claude Code and power.
+
+## What it does
+
+- Starts apps and brings their window to the front, opens websites in the default browser and plays music on YouTube.
+- Opens a document by name: one of this app's documents, else a file in Documents, Desktop or Downloads. It can also
+  write a new one in this app's Office, or type it into a new Word page after your approval (you save it yourself).
+- Clicks things by their name, or by the text it reads on the screen. An icon without a name it finds by looking at a
+  screenshot of the window with a grid over it; afterwards a picture shows where it clicked. If it cannot find
+  something, you can name the grid cell (“it is in D3”), or type the steps once: it remembers them.
+- Types text, only into the window it was meant for: if another app has the focus, nothing is typed and you are told.
+- Opens Claude Code in VS Code, or sends it a message with a tested procedure: it types only your message, checks it
+  and presses Enter after you approve.
+- Gives Claude Code an instruction to run in a project folder on a device.
+- Shows the network configuration (`ipconfig`) without changing anything, takes screenshots and shows system
+  information.
+- Shuts down, restarts, locks or puts a device to sleep, and blocks a device from using the app.
+
+It says directly what it cannot do: play games or react in real time, get past logins, CAPTCHAs or paywalls, control
+devices without the Elvin agent (phones, TVs, consoles), or delete files and format drives on a computer.
+
+“This device”, “my pc” and “here” mean the device you are chatting from. If that is the PC Elvin Ace runs on and it is
+not paired yet, Elvin offers to pair it first. Phones and browser tabs are not devices.
+
+## When the AI uses it
+
+When you ask it to do something on one of your computers.
+
+- “Open Spotify on my laptop”
+- “Open YouTube” (or any website)
+- “Open ipconfig on this device”
+- “Say hi to Claude Code in VS Code on this PC”
+- “Shut down the gaming PC”
+
+## Inputs and outputs
+
+| Input | Type | Required | Meaning |
+|---|---|---|---|
+| `task` | text: list, launch, open_url, play_youtube, click_text, type, claude_code, recipe, focus, power or block | yes | What to do |
+| `device` | text, up to 120 characters | no | Name or number of the device; the one you chat from when missing |
+| `app` | text, up to 200 characters | no | The app to open |
+| `url` | text, up to 2,000 characters | no | The link to open |
+| `text` | text, up to 2,000 characters | no | The text to click, type or search for |
+| `recipe` | text, up to 64 characters | no | Name of a tested procedure, for example `vscode-claude-code-send` |
+| `folder` | text, up to 400 characters | no | The project folder for Claude Code |
+| `instruction` | text, up to 4,000 characters | no | What Claude Code should do |
+| `power_action` | text: shutdown, restart, sleep or lock | no | The power action |
+| `device_id` | whole number | no | The device to block |
+
+**You get:** what happened on the device, step by step, with a screenshot when one was taken; or an approval dialog when
+the step needs one.
+
+## What needs approval
+
+- `device.claude_code`: every instruction to Claude Code; the dialog shows the exact text.
+- `device.power`: every shutdown, restart, sleep or lock. This one also needs your password.
+- `device.block`: blocking a device from using the app.
+
+It also asks before it clicks by position (found on a screenshot), operates an app step by step, presses Enter, clicks
+a button such as Delete, Send, Buy, OK or Install, opens an app outside the
+everyday apps or with command-line arguments, or runs a tested procedure that sends something. Pairing this PC for the
+first time asks too. Nothing happens on a device before you answer.
+
+## Limits and safety
+
+- Only devices you paired can be controlled (at most 10, `LIMIT_DEVICES_TOTAL`), and only commands from a fixed list
+  run. The device's own settings decide last.
+- At most 20 device commands per minute (`LIMIT_DEVICE_COMMANDS_PER_MINUTE`).
+- Needs the Elvin device agent on each computer (the devices feature). Clicking and typing need screen access there.
+- Run limits: at most 12 steps, 600 seconds per run and 60 runs per hour.
+
+## Version
+
+Version **1.8.3** · built-in skill, file `device-controller.md` · needs Elvin Ace 1.0.0 or newer
+
+## Routing
+
+Which requests this skill handles is written in the skill file itself, under `routing`:
+
+- `device`: the user's computers: opening apps, typing, screenshots, shutting down (“shut down my laptop”). Tools: `device.list`, `device.launch_app`, `device.open_url`, `device.network_info` and 14 more
+- `network`: the network setup of a device (IP address, DNS, Wi-Fi) (“what's my ip address?”). Tools: `device.network_info`, `device.list`, `device.launch_app`, `system.connections` and 4 more
+- `claude_code`: passing a task to Claude Code (“tell Claude Code to run the tests”). Tools: `device.operate`, `device.claude_code`, `device.list`
+- `recipe`: tasks with a saved, tested procedure. Tools: `device.run_recipe`, `device.operate`, `device.list`
+- `device_task`: one clear thing on a computer: open a site, app or document, click, type (“open YouTube”). Tools: `device.open_url`, `device.launch_app`, `device.operate`, `device.click_on` and 4 more
+
+Simple requests work without an AI model, through quick steps with `device.network_info`, `device.list`.
+
+Some requests are answered directly, because they cannot be done: “play Elden Ring for me”, “beat the next boss for me”, “drive the car in the game for me”, “solve the captcha for me”, “get past the paywall on this site”, “crack the password of this account”, “format my d: drive”, “open YouTube on my phone”.

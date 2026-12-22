@@ -1,0 +1,13 @@
+# Elvin Ace device agent - Python 3.9+ on Windows, macOS or Linux.
+#   python -m venv .venv  &&  .venv/bin/python -m pip install -r requirements.txt   (Windows: .venv\Scripts\python)
+python-socketio[asyncio_client]>=5.10,<6   # Socket.IO client for the app's /device namespace
+aiohttp>=3.9                               # transport of the asyncio Socket.IO client
+mss>=9.0                                   # fast screenshots (all monitors, HiDPI aware)
+pyautogui>=0.9.54                          # mouse / keyboard (fail-safe: mouse into a screen corner aborts)
+pillow>=10.0                               # JPEG encoding / resizing of screenshots
+psutil>=5.9                                # processes, CPU / memory / disk / battery
+rapidocr>=3.0                              # OCR for click_text / ocr_screen ("click the Send button")
+onnxruntime>=1.16                          # inference engine used by rapidocr
+numpy>=1.24                                # image arrays for the OCR engine
+uiautomation>=2.0.20; sys_platform == "win32"   # Windows UI Automation: find buttons / inputs by name (optional)
+# Older Pythons that cannot install rapidocr 3.x may use instead:  rapidocr-onnxruntime>=1.3

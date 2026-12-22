@@ -1,0 +1,77 @@
+{
+  "about": "What to do when a tool fails: rules the AI training runs concluded (app/services/playbook.py). \"$url\" = the failed call's argument \"url\", \"{{alt1.x}}\" = field x of the first step's result. Cause and instruction are for people: the app writes its own from the action.",
+  "format": "elvin-ace-training/playbook",
+  "generated_by": "scripts/export_training_data.py",
+  "items": [
+    {
+      "action": {
+        "do": "hint",
+        "tools": [
+          "web.fetch"
+        ]
+      },
+      "cause": "The tool reported: <url> <w> it answered with an access block.",
+      "evidence": {
+        "successes": 4,
+        "tries": 4
+      },
+      "id": "pb-670043d2f641",
+      "instruction": "Use `web.fetch` instead; the arguments depend on the request.",
+      "signature": "<url> <w> it answered with an access block",
+      "tool": "browser.open"
+    },
+    {
+      "action": {
+        "do": "hint",
+        "tools": [
+          "web.fetch"
+        ]
+      },
+      "cause": "The tool reported: at most <n> browser <w> can be open.",
+      "evidence": {
+        "successes": 5,
+        "tries": 5
+      },
+      "id": "pb-f6d930535ca1",
+      "instruction": "Use `web.fetch` instead; the arguments depend on the request.",
+      "signature": "at most <n> browser <w> can be open",
+      "tool": "browser.open"
+    },
+    {
+      "action": {
+        "do": "hint",
+        "tools": [
+          "web.fetch"
+        ]
+      },
+      "cause": "The tool reported: it answered with a <w> instead of the page.",
+      "evidence": {
+        "successes": 6,
+        "tries": 6
+      },
+      "id": "pb-bf63163ab1c2",
+      "instruction": "Use `web.fetch` instead; the arguments depend on the request.",
+      "signature": "it answered with a <w> instead of the page",
+      "tool": "browser.open"
+    },
+    {
+      "action": {
+        "do": "hint",
+        "tools": [
+          "files.search"
+        ]
+      },
+      "cause": "The arguments did not fit the tool.",
+      "evidence": {
+        "successes": 2,
+        "tries": 2
+      },
+      "id": "pb-458bcc9129cc",
+      "instruction": "Use `files.search` instead; the arguments depend on the request.",
+      "signature": "bad arguments for <w> <value> is a required",
+      "tool": "files.delete"
+    }
+  ],
+  "license": "MIT, like the code (see LICENSE). Source URLs point to third-party pages that keep their own terms; no third-party article text is included.",
+  "version": 1
+}

@@ -1,0 +1,69 @@
+{
+  "schema": "elvin.recipe/1",
+  "id": "lichess-play-computer",
+  "version": "1.0.0",
+  "title": "Play a chess game against the computer on lichess.org",
+  "summary": "Opens lichess.org in the built-in browser, starts a game against lichess's own computer (never against a person), reads the board after every move and plays legal moves chosen by Elvin's own small chess engine by clicking the squares.",
+  "kind": "browser",
+  "runner": "chess.lichess",
+  "platforms": ["any"],
+  "triggers": {
+    "phrases": ["play a chess game", "play chess", "play a game of chess", "game of chess against", "chess game against", "chess against the computer", "lichess"],
+    "patterns": ["\\b(?:play|start|let'?s\\s+play|have)\\b[^.?!\\n]{0,40}\\bchess\\b"],
+    "exclude": ["how to play chess", "chess rules", "chess news", "chess puzzle", "against my friend", "against a friend", "against a person", "online opponent", "rated game"]
+  },
+  "inputs": {
+    "properties": {
+      "level": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 8,
+        "default": 1,
+        "description": "Strength of lichess's computer, 1 (easiest) to 8.",
+        "extract": ["(?i)\\blevel\\s*(?P<v>[1-8])\\b"]
+      },
+      "color": {
+        "type": "string",
+        "enum": ["white", "black", "random"],
+        "default": "white",
+        "description": "The side Elvin plays: white, black or random.",
+        "extract": ["(?i)\\b(?:as|with|play(?:ing)?)\\s+(?:the\\s+)?(?P<v>white|black)\\b"]
+      },
+      "max_moves": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 150,
+        "default": 40,
+        "description": "Stop after this many of Elvin's moves (the game stays open in the browser tab)."
+      }
+    },
+    "required": []
+  },
+  "approval": {"required": false, "risk": "low"},
+  "site": {
+    "start_url": "https://lichess.org/",
+    "open_texts": ["Play with the computer"],
+    "level_selector": "label[for='sf_level_{level}']",
+    "color_selectors": {
+      "white": ".color-submits__button.white",
+      "black": ".color-submits__button.black",
+      "random": ".color-submits__button.random"
+    },
+    "board": {
+      "board": "cg-board",
+      "wrap": ".cg-wrap",
+      "piece": "piece",
+      "black_orientation": "orientation-black",
+      "moves": "rm6 kwdb, l4x kwdb",
+      "status": ".result-wrap .status",
+      "promotion": "#promotion-choice"
+    },
+    "start_timeout_s": 25,
+    "time_budget_s": 480
+  },
+  "examples": [
+    {"request": "play a chess game", "inputs": {}},
+    {"request": "let's play chess as black against the computer, level 3", "inputs": {"color": "black", "level": 3}}
+  ],
+  "notes": "lichess.org's lobby button 'Play with the computer', the strength radios sf_level_1..8 and the colour buttons start a casual game against lichess's own engine. The board is chessground: piece elements positioned with translate() inside cg-board, orientation-black on .cg-wrap when the player has black; the move list holds the moves in SAN. Sites that show a bot check to automated browsers stop the run honestly."
+}

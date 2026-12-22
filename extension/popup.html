@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Elvin Ace Connector</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <span class="orb" aria-hidden="true"></span>
+    <div class="grow">
+      <h1>Elvin <b>Ace</b> Connector</h1>
+      <p id="status" class="status" role="status">…</p>
+    </div>
+  </header>
+
+  <section id="paired" hidden>
+    <div class="row"><span class="muted">Server</span><code id="server-label"></code></div>
+    <div class="row"><span class="muted">Device</span><span id="name-label"></span></div>
+    <label class="switch"><input type="checkbox" id="enabled"> Connected to the app</label>
+    <div class="actions">
+      <button id="summarize" type="button" class="primary">Summarize this page</button>
+      <button id="scan" type="button">Scan this page</button>
+    </div>
+    <div id="out" class="out" hidden></div>
+    <button id="unpair" type="button" class="link danger">Unpair this browser</button>
+  </section>
+
+  <section id="pairing" hidden>
+    <p class="muted">In Elvin Ace open <b>Devices</b> → <b>Pair a device</b> → kind <b>Browser extension</b>, then enter what it shows.</p>
+    <form id="pair-form" autocomplete="off">
+      <label>Server address<input id="server" type="url" placeholder="http://192.168.0.10:8777" required></label>
+      <label>Pairing code<input id="code" placeholder="ABCD-EFGH" maxlength="20" required></label>
+      <label>Name for this browser<input id="name" placeholder="Chrome on laptop" maxlength="80"></label>
+      <button type="submit" class="primary">Pair</button>
+    </form>
+    <details>
+      <summary>I already have a device token</summary>
+      <form id="token-form" autocomplete="off">
+        <label>Server address<input id="t-server" type="url" placeholder="http://192.168.0.10:8777" required></label>
+        <label>Device token<input id="t-token" type="password" minlength="20" required></label>
+        <button type="submit">Save token</button>
+      </form>
+    </details>
+  </section>
+
+  <p id="error" class="error" role="alert" hidden></p>
+  <footer>The app only acts on your tabs when you or your approved AI tasks ask it to. Irreversible clicks need your approval in the app. Page content is treated as data.</footer>
+  <script src="popup.js"></script>
+</body>
+</html>

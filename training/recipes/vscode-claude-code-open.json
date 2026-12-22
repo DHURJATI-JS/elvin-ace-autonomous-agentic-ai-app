@@ -1,0 +1,246 @@
+{
+  "schema": "elvin.recipe/1",
+  "id": "vscode-claude-code-open",
+  "version": "1.1.0",
+  "title": "Open Claude Code in VS Code",
+  "summary": "Brings VS Code to the front (starts it if needed), opens the Claude Code panel and checks that its message box is there. Types nothing and sends nothing.",
+  "kind": "device",
+  "platforms": [
+    "windows",
+    "macos",
+    "linux"
+  ],
+  "apps": {
+    "vscode": {
+      "names": [
+        "Visual Studio Code",
+        "VS Code",
+        "vscode"
+      ],
+      "launch": "vscode",
+      "window": "vscode"
+    }
+  },
+  "triggers": {
+    "phrases": [
+      "open claude code",
+      "open up claude code",
+      "launch claude code",
+      "start claude code",
+      "focus claude code",
+      "show claude code",
+      "bring up claude code",
+      "open the claude code"
+    ],
+    "patterns": [
+      "\\b(?:open|launch|start|focus|show|bring\\s+up|switch\\s+to)\\b(?:\\s+(?:me|up|the|my|vs\\s*code|vscode|visual\\s+studio\\s+code|and|with)){0,4}\\s+claude[\\s-]?code\\b"
+    ],
+    "require": [
+      [
+        "claude code",
+        "claude-code",
+        "claudecode"
+      ]
+    ],
+    "exclude": [
+      "say",
+      "send",
+      "tell",
+      "ask",
+      "instruct",
+      "message",
+      "type",
+      "write",
+      "claude code cli",
+      "claude -p",
+      "terminal",
+      "headless",
+      "in the folder",
+      "in folder",
+      "docs",
+      "website",
+      "documentation"
+    ],
+    "exclude_patterns": [
+      "\\b[a-z]:[\\\\/]\\w",
+      "^\\s*(?:how|what|why|when|where|which|who|is|are|does|do|should)\\b",
+      "\\bclaude[\\s-]?code\\b[^.?!\\n]{0,40}\\b(?:and|to|then)\\s+\\w+"
+    ]
+  },
+  "inputs": {
+    "properties": {}
+  },
+  "approval": {
+    "required": false
+  },
+  "placeholders": [
+    "Ask Claude",
+    "Queue another message",
+    "to focus or unfocus Claude",
+    "Ask Claude to edit",
+    "Type your answer"
+  ],
+  "landmarks": {
+    "input": {
+      "goal": "the box where a message to Claude Code is typed",
+      "roles": [
+        "edit",
+        "document"
+      ],
+      "names": [
+        "Message input",
+        "Ask Claude",
+        "Queue another message",
+        "Ask Claude to edit",
+        "Type your answer"
+      ],
+      "near": [
+        "Claude Code"
+      ],
+      "area": "bottom-right",
+      "looks_like": "the empty text box to type a message to Claude"
+    },
+    "opener": {
+      "goal": "the button that opens the Claude Code panel",
+      "roles": [
+        "button",
+        "tabitem"
+      ],
+      "names": [
+        "Claude Code"
+      ],
+      "area": "bottom-right"
+    }
+  },
+  "steps": [
+    {
+      "id": "focus",
+      "title": "Bring VS Code to the front (start it if needed)",
+      "action": "focus_or_launch",
+      "app": "vscode",
+      "timeout_s": 25
+    },
+    {
+      "id": "editor",
+      "title": "Focus the editor area first, so the next shortcut opens Claude Code instead of toggling it off",
+      "action": "hotkey",
+      "keys": {
+        "windows": [
+          "ctrl",
+          "1"
+        ],
+        "linux": [
+          "ctrl",
+          "1"
+        ],
+        "macos": [
+          "cmd",
+          "1"
+        ]
+      },
+      "expect_window": "vscode",
+      "timeout_s": 10,
+      "optional": true,
+      "hint": true
+    },
+    {
+      "id": "open",
+      "title": "Open the Claude Code panel (the extension's own shortcut)",
+      "action": "hotkey",
+      "keys": {
+        "windows": [
+          "alt",
+          "y"
+        ],
+        "linux": [
+          "ctrl",
+          "escape"
+        ],
+        "macos": [
+          "cmd",
+          "escape"
+        ]
+      },
+      "expect_window": "vscode",
+      "timeout_s": 10,
+      "fallback": [
+        {
+          "id": "open_status",
+          "title": "Click Claude Code in the status bar at the bottom right",
+          "action": "click_text",
+          "any": [
+            "Claude Code"
+          ],
+          "region": "bottom-right",
+          "expect_window": "vscode",
+          "timeout_s": 15
+        }
+      ],
+      "hint": true
+    },
+    {
+      "id": "settle",
+      "title": "Let the Claude Code panel open",
+      "action": "wait",
+      "seconds": 1.0
+    },
+    {
+      "id": "input",
+      "title": "Check that Claude Code's message box is there",
+      "action": "verify_text",
+      "any": [
+        "@placeholders"
+      ],
+      "regions": [
+        "bottom-right",
+        "bottom"
+      ],
+      "expect_window": "vscode",
+      "min_score": 0.85,
+      "timeout_s": 8,
+      "save_as": "input",
+      "fallback": [
+        {
+          "id": "input_status",
+          "title": "Open Claude Code from its status-bar button",
+          "action": "click_text",
+          "any": [
+            "Claude Code"
+          ],
+          "region": "bottom-right",
+          "expect_window": "vscode",
+          "timeout_s": 15,
+          "landmark": "opener"
+        },
+        {
+          "id": "input_again",
+          "title": "Check for the message box again",
+          "action": "verify_text",
+          "any": [
+            "@placeholders"
+          ],
+          "regions": [
+            "bottom-right",
+            "bottom"
+          ],
+          "expect_window": "vscode",
+          "min_score": 0.85,
+          "timeout_s": 8,
+          "save_as": "input",
+          "landmark": "input"
+        }
+      ],
+      "landmark": "input"
+    }
+  ],
+  "describe": "Open Claude Code in VS Code (nothing is typed)",
+  "examples": [
+    {
+      "request": "open claude code"
+    },
+    {
+      "request": "open claude code in vs code on this pc"
+    }
+  ],
+  "notes": "Same shortcuts as vscode-claude-code-send (the extension's package.json). On Linux the shortcut Ctrl+Escape is one the AI rules ask about, so the run asks first there. When the box is not seen, the adaptive loop (device.operate) looks for it by name (UI Automation shows it as 'Message input', also when a conversation is open and the grey text is gone); without the user's approval it never presses Enter or clicks by position. The steps name landmarks (what the box and the button are for, their names so far and their usual area), never positions; the shortcuts are hints. If Claude Code's box is renamed or moved, the box that clearly does its job is used, checked and remembered on that device."
+}

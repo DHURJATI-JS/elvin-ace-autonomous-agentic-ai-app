@@ -1,0 +1,270 @@
+{
+  "about": "Knowledge items (scam / manipulation / phishing / site-flow techniques) Elvin Ace learned and a person reviewed. Loaded at startup by app/services/training_data.py; the built-in seeds live in app/services/knowledge.py.",
+  "format": "elvin-ace-training/knowledge",
+  "generated_by": "scripts/export_training_data.py",
+  "items": [
+    {
+      "description": "Scammers use AI tools to generate realistic, but fake, nude images or videos from a single photograph of a victim. They then threaten to release these fabricated images publicly unless a ransom is paid. This technique exploits the increasing sophistication of AI and the fear of reputational damage.",
+      "domain": "scam",
+      "id": "kn-055d7b5d4a57",
+      "indicators": {
+        "examples": [],
+        "patterns": [],
+        "phrases": [
+          "i have compromising photos/videos of you.",
+          "send money or i will release these images.",
+          "your reputation will be ruined if you don't pay.",
+          "i know your secrets."
+        ],
+        "signals": [
+          "Unsolicited messages demanding money.",
+          "Threats of public exposure of fake images.",
+          "Requests for payment in cryptocurrency.",
+          "The images/videos are clearly fabricated upon closer inspection."
+        ],
+        "steps": []
+      },
+      "provenance": {
+        "origin": "trusted_feed",
+        "sources": [
+          "https://www.malwarebytes.com/blog/threat-intel/2026/12/inside-the-ai-deepfake-tool-that-turns-your-photos-into-nudes"
+        ],
+        "trust": 0.75
+      },
+      "severity": "high",
+      "skill": "scam-guard",
+      "title": "AI-Generated Deepfake Nude Extortion"
+    },
+    {
+      "description": "This scam leverages legitimate-looking cloud service alerts (like AWS) to trick users into believing there's a critical system issue. The scammer then uses vishing (voice phishing) to pressure the victim into providing credentials or performing actions that compromise their account. The initial alert creates a sense of urgency, making the victim less likely to scrutinize the request.",
+      "domain": "scam",
+      "id": "kn-72d92c777dc1",
+      "indicators": {
+        "examples": [],
+        "patterns": [],
+        "phrases": [
+          "urgent action required",
+          "security alert",
+          "verify your account",
+          "immediate attention needed",
+          "system compromised"
+        ],
+        "signals": [
+          "Unexpected cloud alerts",
+          "Requests for credentials over the phone",
+          "High-pressure tactics",
+          "Unfamiliar phone number",
+          "Generic greetings (e.g., 'Dear User')"
+        ],
+        "steps": []
+      },
+      "provenance": {
+        "origin": "trusted_feed",
+        "sources": [
+          "https://blog.knowbe4.com/aws-dkim-replay-callback-phishing-campaign"
+        ],
+        "trust": 0.75
+      },
+      "severity": "high",
+      "skill": "scam-guard",
+      "title": "Cloud Alert Vishing: Impersonating System Notifications"
+    },
+    {
+      "description": "Scammers leverage data breaches from companies like Hostelworld to personalize WhatsApp messages. They use stolen booking details to appear legitimate, tricking victims into believing they are receiving official communications. The goal is often to elicit further personal information or payment for a fake service or upgrade.",
+      "domain": "scam",
+      "id": "kn-04d98ba0034a",
+      "indicators": {
+        "examples": [],
+        "patterns": [],
+        "phrases": [
+          "your hostelworld booking",
+          "important update regarding your reservation",
+          "confirm your details to avoid cancellation",
+          "there's an issue with your payment"
+        ],
+        "signals": [
+          "Unexpected WhatsApp message with personal booking details",
+          "Request for additional payment or information",
+          "Sense of urgency or threat of cancellation",
+          "Unfamiliar sender or suspicious link"
+        ],
+        "steps": []
+      },
+      "provenance": {
+        "origin": "trusted_feed",
+        "sources": [
+          "https://www.malwarebytes.com/blog/data-breaches/2026/12/whatsapp-scammers-exploit-stolen-hostelworld-booking-details"
+        ],
+        "trust": 0.75
+      },
+      "severity": "medium",
+      "skill": "scam-guard",
+      "title": "Exploiting Data Breaches for Targeted WhatsApp Scams"
+    },
+    {
+      "description": "Scammers impersonate bank employees, often spoofing the bank's actual phone number to appear legitimate. They claim there's suspicious activity on your account or a security issue requiring immediate action. The goal is to trick you into revealing personal information or transferring funds.",
+      "domain": "scam",
+      "id": "kn-fabbd398e865",
+      "indicators": {
+        "examples": [],
+        "patterns": [],
+        "phrases": [
+          "\"we've detected suspicious activity on your account\"",
+          "\"there's a problem with your online banking\"",
+          "\"we need to verify your account information\"",
+          "\"your account has been compromised\""
+        ],
+        "signals": [
+          "Caller ID showing the bank's number doesn't guarantee legitimacy",
+          "Urgency and pressure to act immediately",
+          "Requests for sensitive information like passwords, PINs, or full account numbers",
+          "Requests to transfer funds to a different account"
+        ],
+        "steps": []
+      },
+      "provenance": {
+        "origin": "trusted_feed",
+        "sources": [
+          "https://www.malwarebytes.com/blog/scams/2026/12/scammers-are-planning-a-wave-of-fake-bank-calls-this-christmas"
+        ],
+        "trust": 0.75
+      },
+      "severity": "high",
+      "skill": "scam-guard",
+      "title": "Fake Bank Calls Impersonating Customer Service"
+    },
+    {
+      "description": "Scammers exploit the excitement and urgency of holiday shopping to trick people into providing personal information or money. They often create fake online stores or send deceptive emails/texts offering deals that are too good to be true. Victims are lured by promises of significant discounts or limited-time offers, leading to financial loss or identity theft.",
+      "domain": "scam",
+      "id": "kn-aa08c3910766",
+      "indicators": {
+        "examples": [],
+        "patterns": [],
+        "phrases": [
+          "limited-time offer!",
+          "huge discounts!",
+          "don't miss out!",
+          "last chance to save!"
+        ],
+        "signals": [
+          "Unsolicited emails/texts about deals",
+          "Websites with poor design or grammar",
+          "Requests for unusual payment methods (gift cards, wire transfers)",
+          "Pressure to act quickly",
+          "No secure website (no HTTPS)"
+        ],
+        "steps": []
+      },
+      "provenance": {
+        "origin": "trusted_feed",
+        "sources": [
+          "https://blog.knowbe4.com/alert-scammers-continue-to-target-holiday-shoppers"
+        ],
+        "trust": 0.75
+      },
+      "severity": "medium",
+      "skill": "scam-guard",
+      "title": "Holiday Shopping Scams"
+    },
+    {
+      "description": "Scammers impersonate customers reporting issues with a product. They send emails containing a seemingly legitimate complaint, often including a PDF receipt and/or video file as 'proof' of the problem. These attachments are actually malicious, designed to install malware when opened.",
+      "domain": "scam",
+      "id": "kn-b87e01d5b191",
+      "indicators": {
+        "examples": [],
+        "patterns": [],
+        "phrases": [
+          "received a defective product",
+          "attached is a copy of my receipt",
+          "please review the attached video evidence"
+        ],
+        "signals": [
+          "Unexpected email about a product you didn't purchase",
+          "PDF or video attachment from an unknown sender",
+          "Urgency to review the attachment immediately",
+          "Generic greetings like 'Dear Customer' instead of your name"
+        ],
+        "steps": []
+      },
+      "provenance": {
+        "origin": "trusted_feed",
+        "sources": [
+          "https://blog.knowbe4.com/warning-phishing-lures-are-posing-as-customer-complaints"
+        ],
+        "trust": 0.75
+      },
+      "severity": "high",
+      "skill": "scam-guard",
+      "title": "Phishing via Fake Customer Complaints & Receipts"
+    },
+    {
+      "description": "Scammers befriend or groom young people online, often through social media or gaming platforms, building trust over time. They then attempt to coerce the victim into sending explicit images or videos, threatening to share the content with their friends, family, or online if they refuse. This manipulation exploits vulnerabilities and fear to extort money or further exploitation.",
+      "domain": "scam",
+      "id": "kn-0bdfce556339",
+      "indicators": {
+        "examples": [],
+        "patterns": [],
+        "phrases": [
+          "i'll share this with everyone.",
+          "if you don't send me this, i'll tell your parents.",
+          "just one picture, and i won't tell anyone.",
+          "you owe me."
+        ],
+        "signals": [
+          "Sudden requests for personal photos or videos.",
+          "Pressure to keep conversations secret from parents.",
+          "Rapidly escalating demands.",
+          "Uncharacteristic secrecy or anxiety in a young person's behavior.",
+          "New online friend acting overly familiar or demanding."
+        ],
+        "steps": []
+      },
+      "provenance": {
+        "origin": "trusted_feed",
+        "sources": [
+          "https://blog.knowbe4.com/sextortion-targeting-kids-teens-parents"
+        ],
+        "trust": 0.75
+      },
+      "severity": "high",
+      "skill": "scam-guard",
+      "title": "Sextortion via Online Grooming"
+    },
+    {
+      "description": "TOAD (Trust-On-Arrival Deception) attacks involve scammers obtaining a victim's phone number and then using it to initiate a callback to a malicious website or service. The scammer presents themselves as a legitimate entity, often related to a recent online interaction (like a purchase or support request), and prompts the victim to call a provided number for verification or assistance. This callback redirects the victim to a fraudulent site designed to steal credentials or install malware.",
+      "domain": "scam",
+      "id": "kn-21e15a46e5db",
+      "indicators": {
+        "examples": [],
+        "patterns": [],
+        "phrases": [
+          "\"please call us to verify your account\"",
+          "\"there's an issue with your recent order\"",
+          "\"we need to confirm your payment details\"",
+          "\"call this number for immediate support\"",
+          "\"your account has been flagged for suspicious activity\""
+        ],
+        "signals": [
+          "Unexpected call request after online activity",
+          "Number doesn't match the company's official contact information",
+          "Request for sensitive information over the phone",
+          "Callback link leads to a website that looks slightly different from the legitimate one",
+          "Pressure to act quickly without verifying the request"
+        ],
+        "steps": []
+      },
+      "provenance": {
+        "origin": "trusted_feed",
+        "sources": [
+          "https://blog.knowbe4.com/toad-attacks-callback-phishing-phone-number"
+        ],
+        "trust": 0.75
+      },
+      "severity": "medium",
+      "skill": "scam-guard",
+      "title": "TOAD Attacks: Callback Phishing Exploiting Phone Numbers"
+    }
+  ],
+  "license": "MIT, like the code (see LICENSE). Source URLs point to third-party pages that keep their own terms; no third-party article text is included.",
+  "version": 1
+}

@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "about": [
+    "Explicit exceptions for scripts/check_publish_safe.py - one rule per kind of legitimate fixture.",
+    "A rule allows a finding when its kind matches 'kinds' (fnmatch, e.g. personal:email), its file matches one of",
+    "'paths' (globs, ** = any depth) and - when given - its value is in 'values' / matches 'value_globs'",
+    "(case-insensitive; phone numbers are compared as digits only) or its SHA-256 is in 'sha256'.",
+    "Keep rules narrow (exact values, exact files) and say WHY the value is not real data.",
+    "Never allowed, whatever a rule says: a value equal to a .env secret, private keys, files over 100 MB,",
+    ".env/key files, data/ and PROMPT.md."
+  ],
+  "rules": [
+    {
+      "kinds": ["personal:email"],
+      "paths": ["**"],
+      "value_globs": ["*@example.com", "*@example.org", "*@example.net", "*@*.example.com", "*@*.example.org",
+                      "*@*.example.net", "*@*.example", "*@*.test", "*@*.invalid", "*@*.localhost", "*@*.local",
+                      "*@*.internal"],
+      "reason": "Reserved names (RFC 2606 / RFC 6761, ICANN .internal): such an address can never reach a real mailbox."
+    },
+    {
+      "kinds": ["personal:email"],
+      "paths": ["**"],
+      "values": ["git@github.com"],
+      "reason": "The SSH user of every GitHub remote (git@github.com:owner/repo.git), not a person."
+    },
+    {
+      "kinds": ["personal:email"],
+      "paths": ["app/static/vendor/codemirror/**"],
+      "values": ["marijn@haverbeke.berlin"],
+      "reason": "CodeMirror's MIT licence names its author; the licence text must be shipped unchanged."
+    },
+    {
+      "kinds": ["personal:email"],
+      "paths": ["tests/test_guard_classify.py", "tests/test_mail_imap.py"],
+      "values": ["security@paypa1-alerts.com", "service@paypa1-secure.com", "promo@mailinator.com"],
+      "reason": "Fake senders of phishing / spam test messages (look-alike 'paypa1' domains, a disposable-mail spammer)."
+    },
+    {
+      "kinds": ["personal:email"],
+      "paths": ["tests/test_security_gates.py"],
+      "values": ["evil@x.net"],
+      "reason": "The attacker's address inside a prompt-injection test."
+    },
+    {
+      "kinds": ["personal:email"],
+      "paths": ["tests/test_reliability_mailbox.py"],
+      "values": ["abc@x.example.evil"],
+      "reason": "Message-ID on a made-up look-alike domain (x.example.evil) in a mailbox-parsing test."
+    },
+    {
+      "kinds": ["personal:phone"],
+      "paths": ["**"],
+      "value_globs": ["*555????", "447700900???", "*1234567*", "*000000*"],
+      "reason": "Fictional numbers: the North American 555 range, Ofcom's drama range +44 7700 900xxx, and sequential or zero-filled placeholders."
+    },
+    {
+      "kinds": ["personal:lan-ip"],
+      "paths": ["tests/**"],
+      "value_globs": ["10.*", "192.168.*", "172.1[6-9].*", "172.2?.*", "172.3[01].*"],
+      "reason": "RFC 1918 private addresses used as LAN fixtures in tests (clients, device agents, SSRF and blocking checks); not routable from the internet."
+    },
+    {
+      "kinds": ["personal:lan-ip"],
+      "paths": ["app/core/guards.py", "app/services/devices.py"],
+      "values": ["192.168.0.5"],
+      "reason": "Docstring example of an IPv4-mapped address (::ffff:192.168.0.5 -> 192.168.0.5)."
+    },
+    {
+      "kinds": ["personal:lan-ip"],
+      "paths": ["extension/popup.html", "extension/README.md"],
+      "values": ["192.168.0.10"],
+      "reason": "Example server address in the extension's input placeholder and its README; not a real host."
+    },
+    {
+      "kinds": ["secret:hardcoded-password", "secret:url-password"],
+      "paths": ["tests/**"],
+      "reason": "Made-up passwords and keys of test fixtures (settings, vault, CSRF, cache URLs). The user's real secrets are still caught in tests: a value equal to a .env secret (secret:env-value) can never be allowed."
+    }
+  ]
+}

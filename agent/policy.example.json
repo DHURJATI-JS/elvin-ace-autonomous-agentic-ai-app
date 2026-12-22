@@ -1,0 +1,29 @@
+{
+  "version": 6,
+  "allow_commands": ["open_url", "launch_app", "screenshot", "click_text", "click_xy", "type_text", "hotkey",
+                     "focus_window", "list_windows", "list_processes", "system_info", "network_info", "system_logs",
+                     "ocr_screen", "find_element", "click_element", "set_text", "notify", "run_console",
+                     "open_document"],
+  "deny_commands": [],
+  "power": {"enabled": true, "actions": ["lock", "sleep", "restart", "shutdown"], "cancel_window_s": 30},
+  "claude_code": {
+    "enabled": true,
+    "allowed_folders": ["C:/Users/me/code/my-website"],
+    "binary": "",
+    "permission_mode": "dontAsk",
+    "allowed_tools": ["Read", "Edit", "Write", "Glob", "Grep"],
+    "max_turns": 30,
+    "max_timeout_s": 1800,
+    "bare": false
+  },
+  "kill_process": {"enabled": false},
+  "console": {"enabled": true, "allowed": ["ipconfig", "ping", "tracert", "nslookup", "systeminfo", "getmac", "whoami",
+                                           "netstat", "sfc", "dism", "chkdsk"],
+              "allow_elevated": true, "max_timeout_s": 2700, "max_output_kb": 256},
+  "apps": {"allow": [], "deny": ["cmd", "command prompt", "powershell", "pwsh", "windows terminal", "wt", "terminal",
+                                 "iterm", "iterm2", "bash", "sh", "zsh", "wsl", "regedit", "diskpart", "gnome-terminal",
+                                 "konsole", "xterm", "registry editor", "format"]},
+  "typing": {"allow_terminals": false, "max_chars": 2000},
+  "screenshot": {"max_width": 1600, "jpeg_quality": 70},
+  "documents": {"enabled": true, "folders": []}
+}

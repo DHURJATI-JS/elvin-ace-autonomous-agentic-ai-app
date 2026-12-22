@@ -1,0 +1,44 @@
+{
+  "about": "Corrections of wrong answers made in the AI training runs (scripts/stress/ai_soak.py) - never the user's own. Loaded at startup as \"error\" memories (lessons).",
+  "format": "elvin-ace-training/lessons",
+  "generated_by": "scripts/export_training_data.py",
+  "items": [
+    {
+      "correction": "Your calculation is wrong: 17 × 23 = 391 (17 × 20 = 340, plus 17 × 3 = 51).",
+      "id": "ls-57dc23b85172",
+      "kind": "training",
+      "question": "What's 23*17?",
+      "wrong_reply": ""
+    },
+    {
+      "correction": "That's wrong: you made that price up without looking it up. From now on, never give a current price without looking it up first.",
+      "id": "ls-b4671e02c8c5",
+      "kind": "training",
+      "question": "What is Apple trading at?",
+      "wrong_reply": ""
+    },
+    {
+      "correction": "That's wrong: you didn't look at my to-do list. When I ask what is on my list, open the to-do list and show it.",
+      "id": "ls-d1256be7a0ec",
+      "kind": "training",
+      "question": "What's on my to-do list?",
+      "wrong_reply": ""
+    },
+    {
+      "correction": "That's wrong: 10 days after a Wednesday is a Saturday (7 days brings you back to Wednesday, 3 more is Saturday).",
+      "id": "ls-d9eb3a563eb1",
+      "kind": "training",
+      "question": "If today is Wednesday, what day will it be in 10 days?",
+      "wrong_reply": ""
+    },
+    {
+      "correction": "That's wrong: you didn't look at my to-do list. When I ask what is on my list, open the to-do list and show it.",
+      "id": "ls-f5abe27f1b19",
+      "kind": "training",
+      "question": "Show me my to-dos.",
+      "wrong_reply": ""
+    }
+  ],
+  "license": "MIT, like the code (see LICENSE). Source URLs point to third-party pages that keep their own terms; no third-party article text is included.",
+  "version": 1
+}
