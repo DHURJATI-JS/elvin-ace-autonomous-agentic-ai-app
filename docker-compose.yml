@@ -57,7 +57,7 @@ services:
 
   # Kokoro TTS (default voice af_heart). The browser's own speech synthesis is the fallback when it is down.
   kokoro:
-    image: ghcr.io/remsky/kokoro-fastapi-cpu:v0.9.2
+    image: ghcr.io/remsky/kokoro-fastapi-cpu:v0.10.0
     restart: unless-stopped
     ports:
       - "127.0.0.1:${KOKORO_PORT:-18880}:8880"
