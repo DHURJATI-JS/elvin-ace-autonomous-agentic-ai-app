@@ -86,7 +86,8 @@ git push -u origin main
 ```
 
 Then, on GitHub: *Settings → Code security* → enable **secret scanning** and **push protection**. CI
-(`.github/workflows/ci.yml`: ruff + the test suite on Windows) runs on every push; Dependabot proposes updates weekly.
+(`.github/workflows/ci.yml`: ruff + the test suite on Windows) runs on every push. Dependabot version updates are
+paused (`open-pull-requests-limit: 0` in `.github/dependabot.yml`); raise the limit to get weekly update PRs again.
 
 **If a secret was ever committed or pushed**, removing the file is not enough: rotate it first (new `SECRET_KEY` /
 `DATA_ENCRYPTION_KEY` via `scripts/init_env.py`, new gateway / API keys, new passwords), then rewrite the history.
