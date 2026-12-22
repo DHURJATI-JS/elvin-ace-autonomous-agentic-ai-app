@@ -1,0 +1,114 @@
+{
+  "about": "Words that name a part of a web page, in many languages (app/services/browser/navmap.py). They are one clue among several: roles, types, icons and position count too. Add a word to its list to teach Elvin a language.",
+  "search": [
+    "search", "find", "buscar", "búsqueda", "rechercher", "recherche", "chercher", "suche", "suchen",
+    "pesquisar", "pesquisa", "busca", "procurar", "cerca", "ricerca", "cercare", "zoeken", "zoek", "szukaj",
+    "wyszukaj", "поиск", "найти", "искать", "пошук", "ara", "arama", "بحث", "ابحث", "खोज", "खोजें", "தேடு",
+    "தேடல்", "සොයන්න", "搜索", "搜尋", "查找", "検索", "검색", "cari", "pencarian", "tìm", "ค้นหา", "sök", "søg", "søk",
+    "haku", "hae", "hledat", "hľadať", "căutare", "keresés", "αναζήτηση", "חיפוש"
+  ],
+  "menu": [
+    "menu", "menú", "menü", "navigation", "navigatie", "nawigacja", "navigazione", "navegación", "navegação",
+    "меню", "القائمة", "قائمة", "मेनू", "மெனு", "මෙනුව", "菜单", "選單", "メニュー", "메뉴", "เมนู", "meny", "valikko",
+    "nabídka", "meniu", "μενού", "תפריט"
+  ],
+  "sign_in": [
+    "login", "log in", "sign in", "signin", "sign on", "iniciar sesión", "acceder", "entrar", "ingresar",
+    "se connecter", "connexion", "anmelden", "einloggen", "accedi", "accesso", "inloggen", "aanmelden",
+    "zaloguj", "logowanie", "войти", "вход", "увійти", "giriş", "giriş yap", "تسجيل الدخول", "دخول", "लॉग इन",
+    "साइन इन", "உள்நுழை", "පිවිසෙන්න", "登录", "登入", "ログイン", "サインイン", "로그인", "masuk", "đăng nhập", "เข้าสู่ระบบ",
+    "logga in", "log ind", "logg inn", "kirjaudu", "přihlásit", "prihlásiť", "autentificare", "bejelentkezés",
+    "σύνδεση", "התחברות"
+  ],
+  "account": [
+    "account", "my account", "profile", "my profile", "mi cuenta", "cuenta", "perfil", "mon compte", "compte",
+    "profil", "mein konto", "konto", "minha conta", "conta", "il mio account", "profilo", "mijn account",
+    "moje konto", "профиль", "аккаунт", "личный кабинет", "кабінет", "hesabım", "hesap", "حسابي", "حساب",
+    "मेरा खाता", "खाता", "प्रोफ़ाइल", "கணக்கு", "ගිණුම", "我的账户", "账户", "帳戶", "个人中心", "アカウント", "マイページ", "계정",
+    "마이페이지", "akun", "tài khoản", "บัญชี", "mitt konto", "min konto", "tili", "účet", "contul meu", "fiók",
+    "λογαριασμός", "חשבון"
+  ],
+  "settings": [
+    "settings", "preferences", "options", "ajustes", "configuración", "preferencias", "paramètres", "réglages",
+    "préférences", "einstellungen", "configurações", "definições", "preferências", "impostazioni",
+    "preferenze", "instellingen", "voorkeuren", "ustawienia", "настройки", "налаштування", "ayarlar",
+    "الإعدادات", "إعدادات", "सेटिंग", "सेटिंग्स", "அமைப்புகள்", "සැකසුම්", "设置", "設定", "설정", "pengaturan",
+    "cài đặt", "การตั้งค่า", "inställningar", "indstillinger", "innstillinger", "asetukset", "nastavení",
+    "nastavenia", "setări", "beállítások", "ρυθμίσεις", "הגדרות"
+  ],
+  "cart": [
+    "cart", "basket", "shopping bag", "bag", "carrito", "cesta", "panier", "warenkorb", "carrinho", "carrello",
+    "winkelwagen", "koszyk", "корзина", "кошик", "sepet", "sepetim", "سلة", "عربة التسوق", "कार्ट", "கூடை",
+    "කරත්තය", "购物车", "購物車", "カート", "장바구니", "keranjang", "giỏ hàng", "ตะกร้า", "varukorg", "kurv", "handlekurv",
+    "ostoskori", "košík", "coș", "kosár", "καλάθι", "עגלה"
+  ],
+  "language": [
+    "language", "languages", "idioma", "idiomas", "langue", "langues", "sprache", "sprachen", "língua",
+    "lingua", "taal", "język", "язык", "мова", "dil", "اللغة", "لغة", "भाषा", "மொழி", "භාෂාව", "语言", "語言",
+    "言語", "언어", "bahasa", "ngôn ngữ", "ภาษา", "språk", "sprog", "kieli", "jazyk", "limbă", "nyelv", "γλώσσα",
+    "שפה", "translate"
+  ],
+  "next": [
+    "next", "next page", "older", "siguiente", "suivant", "nächste", "weiter", "próxima", "próximo",
+    "seguinte", "successivo", "avanti", "volgende", "następna", "dalej", "следующая", "далее", "вперед",
+    "наступна", "sonraki", "التالي", "अगला", "அடுத்து", "ඊළඟ", "下一页", "下一頁", "次へ", "次のページ", "다음", "berikutnya",
+    "selanjutnya", "tiếp", "ถัดไป", "nästa", "næste", "neste", "seuraava", "další", "ďalšia", "următoarea",
+    "következő", "επόμενο", "הבא", "›", "»", "→"
+  ],
+  "previous": [
+    "previous", "prev", "newer", "anterior", "précédent", "vorherige", "zurück", "precedente", "vorige",
+    "poprzednia", "предыдущая", "назад", "önceki", "السابق", "पिछला", "முந்தைய", "පෙර", "上一页", "上一頁", "前へ",
+    "이전", "sebelumnya", "trước", "ก่อนหน้า", "föregående", "forrige", "edellinen", "předchozí", "‹", "«", "←"
+  ],
+  "load_more": [
+    "load more", "show more", "more results", "see more", "view more", "ver más", "mostrar más", "cargar más",
+    "voir plus", "afficher plus", "charger plus", "mehr anzeigen", "mehr laden", "weitere anzeigen",
+    "ver mais", "carregar mais", "mostra altro", "carica altro", "meer laden", "toon meer", "pokaż więcej",
+    "załaduj więcej", "показать ещё", "показать еще", "загрузить ещё", "daha fazla", "daha fazla göster",
+    "عرض المزيد", "تحميل المزيد", "और देखें", "மேலும்", "තවත්", "加载更多", "查看更多", "載入更多", "もっと見る", "더 보기", "더보기",
+    "muat lebih banyak", "lihat lebih banyak", "xem thêm", "โหลดเพิ่มเติม", "ดูเพิ่มเติม", "visa fler",
+    "vis flere", "näytä lisää", "zobrazit více", "mai multe", "továbbiak", "περισσότερα", "טען עוד"
+  ],
+  "reject": [
+    "reject", "reject all", "decline", "decline all", "refuse", "deny", "necessary only", "only necessary",
+    "essential only", "only essential", "use necessary cookies only", "continue without accepting",
+    "no thanks", "rechazar", "rechazar todo", "solo necesarias", "refuser", "tout refuser",
+    "continuer sans accepter", "ablehnen", "alle ablehnen", "nur notwendige", "nur erforderliche", "rejeitar",
+    "recusar", "rifiuta", "rifiuta tutto", "solo necessari", "weigeren", "alleen noodzakelijke", "odrzuć",
+    "tylko niezbędne", "отклонить", "только необходимые", "reddet", "tümünü reddet", "رفض", "رفض الكل",
+    "अस्वीकार", "நிராகரி", "ප්‍රතික්ෂේප", "拒绝", "全部拒绝", "拒絕", "拒否", "すべて拒否", "거부", "모두 거부", "tolak", "từ chối",
+    "ปฏิเสธ", "avvisa", "endast nödvändiga", "afvis", "kun nødvendige", "avvis", "hylkää",
+    "vain välttämättömät", "odmítnout", "respinge", "elutasítás", "απόρριψη", "דחה"
+  ],
+  "accept": [
+    "accept", "accept all", "agree", "i agree", "allow all", "allow", "got it", "ok", "okay", "i understand",
+    "aceptar", "aceptar todo", "accepter", "tout accepter", "j accepte", "akzeptieren", "alle akzeptieren",
+    "zustimmen", "einverstanden", "aceitar", "aceitar tudo", "accetta", "accetta tutto", "accepteren",
+    "alles accepteren", "akceptuję", "zaakceptuj", "принять", "принять все", "согласен", "kabul et",
+    "tümünü kabul et", "قبول", "موافق", "स्वीकार", "स्वीकार करें", "ஏற்கிறேன்", "පිළිගන්න", "接受", "全部接受", "同意",
+    "すべて同意", "同意する", "동의", "모두 동의", "setuju", "terima", "đồng ý", "chấp nhận", "ยอมรับ", "godkänn",
+    "acceptera", "accepter alle", "godta", "hyväksy", "přijmout", "souhlasím", "acceptă", "elfogadom",
+    "αποδοχή", "אישור"
+  ],
+  "close": [
+    "close", "dismiss", "cerrar", "fermer", "schließen", "fechar", "chiudi", "sluiten", "zamknij", "закрыть",
+    "закрити", "kapat", "إغلاق", "बंद करें", "மூடு", "වසන්න", "关闭", "關閉", "閉じる", "닫기", "tutup", "đóng", "ปิด",
+    "stäng", "luk", "lukk", "sulje", "zavřít", "închide", "bezárás", "κλείσιμο", "סגור", "not now",
+    "maybe later", "later", "skip", "no thank you", "×", "✕", "✖", "✗", "╳", "x"
+  ],
+  "cookie": [
+    "cookie", "cookies", "cookiefile", "kuki", "куки", "кукі", "çerez", "çerezler", "كوكيز", "कुकी", "कुकीज़",
+    "குக்கீ", "曲奇", "クッキー", "쿠키", "คุกกี้", "kakor", "evästeet", "ciasteczka", "ciasteczek", "sütik", "gdpr",
+    "dsgvo", "rgpd", "consent", "datenschutz"
+  ],
+  "language_names": [
+    "bahasa indonesia", "bahasa melayu", "dansk", "deutsch", "english", "español", "français", "italiano",
+    "magyar", "nederlands", "norsk", "polski", "português", "română", "slovenčina", "suomi", "svenska",
+    "tiếng việt", "türkçe", "čeština", "ελληνικά", "русский", "українська", "עברית", "اردو", "العربية",
+    "فارسی", "ह द", "ह न द", "ব ল", "தம ழ", "ස හල", "ไทย", "中文", "日本語", "简体中文", "繁體中文", "한국어"
+  ],
+  "language_codes": [
+    "en", "es", "fr", "de", "pt", "it", "nl", "pl", "ru", "uk", "tr", "ar", "hi", "ta", "si", "zh", "ja", "ko", "sv", "da",
+    "no", "fi", "cs", "sk", "ro", "hu", "el", "he", "th", "bn", "ur", "fa", "id", "vi"
+  ]
+}

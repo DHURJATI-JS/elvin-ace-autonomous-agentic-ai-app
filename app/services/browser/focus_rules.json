@@ -1,0 +1,174 @@
+{
+  "version": "2026.12.20",
+  "note": "Sites change their layout from time to time. When something comes back or too much disappears, switch that part off here until these rules are updated.",
+  "sites": [
+    {
+      "id": "youtube",
+      "name": "YouTube",
+      "hosts": ["youtube.com"],
+      "features": [
+        {
+          "id": "home_feed",
+          "name": "Home feed",
+          "help": "The videos suggested on the start page. Search and your subscriptions stay.",
+          "path": "^/$",
+          "hide": [
+            "ytd-browse[page-subtype=\"home\"] #contents.ytd-rich-grid-renderer",
+            "ytd-browse[page-subtype=\"home\"] ytd-feed-filter-chip-bar-renderer",
+            "ytd-browse[page-subtype=\"home\"] ytd-rich-grid-renderer",
+            "ytm-browse ytm-rich-grid-renderer"
+          ]
+        },
+        {
+          "id": "recommendations",
+          "name": "Recommendations beside videos",
+          "help": "The list of suggested videos next to or below the one you watch. Playlists and live chat stay.",
+          "path": "^/(?:watch|live)",
+          "hide": [
+            "#related.ytd-watch-flexy",
+            "ytd-watch-next-secondary-results-renderer",
+            "ytm-item-section-renderer[section-identifier=\"related-items\"]"
+          ]
+        },
+        {
+          "id": "shorts",
+          "name": "Shorts",
+          "help": "Shorts shelves, the Shorts button and Shorts among search results.",
+          "hide": [
+            "ytd-rich-shelf-renderer[is-shorts]",
+            "ytd-reel-shelf-renderer",
+            "grid-shelf-view-model:has(a[href^=\"/shorts/\"])",
+            "ytd-video-renderer:has(a[href^=\"/shorts/\"])",
+            "ytd-grid-video-renderer:has(a[href^=\"/shorts/\"])",
+            "ytd-rich-item-renderer:has(a[href^=\"/shorts/\"])",
+            "ytd-guide-entry-renderer:has(a[title=\"Shorts\"])",
+            "ytd-mini-guide-entry-renderer[aria-label=\"Shorts\"]",
+            "yt-tab-shape[tab-title=\"Shorts\"]",
+            "ytm-reel-shelf-renderer",
+            "ytd-shorts"
+          ]
+        },
+        {
+          "id": "comments",
+          "name": "Comments",
+          "help": "Comments below videos.",
+          "default": false,
+          "hide": ["ytd-comments", "#comments.ytd-watch-flexy", "ytm-comments-entry-point-header-renderer"]
+        },
+        {
+          "id": "end_screen",
+          "name": "End-screen suggestions",
+          "help": "Cards over the last seconds of a video and the wall of suggestions after it.",
+          "hide": [
+            ".html5-video-player .ytp-ce-element",
+            ".html5-video-player .ytp-endscreen-content",
+            ".html5-video-player .ytp-fullscreen-grid",
+            ".html5-video-player .ytp-autonav-endscreen-countdown-overlay",
+            ".html5-video-player .ytp-pause-overlay"
+          ]
+        },
+        {
+          "id": "autoplay",
+          "name": "Autoplay of the next video",
+          "help": "Keeps YouTube's own autoplay switch turned off.",
+          "script": "youtube_autoplay_off"
+        }
+      ]
+    },
+    {
+      "id": "instagram",
+      "name": "Instagram",
+      "hosts": ["instagram.com"],
+      "features": [
+        {
+          "id": "reels",
+          "name": "Reels",
+          "help": "The Reels button and the Reels page. Reels friends send you still open.",
+          "hide": ["a[href=\"/reels/\"]", "a[href^=\"/reels/\"][role=\"link\"]"]
+        },
+        {
+          "id": "reels_page",
+          "name": "Reels page",
+          "help": "The endless stream of Reels.",
+          "path": "^/reels(?:/|$)",
+          "hide": ["main[role=\"main\"]", "section > main"]
+        },
+        {
+          "id": "explore",
+          "name": "Explore",
+          "help": "The Explore button and the Explore page. Search stays.",
+          "hide": ["a[href=\"/explore/\"]"]
+        },
+        {
+          "id": "explore_page",
+          "name": "Explore page",
+          "help": "The grid of suggested posts.",
+          "path": "^/explore/?$",
+          "hide": ["main[role=\"main\"]", "section > main"]
+        }
+      ]
+    },
+    {
+      "id": "x",
+      "name": "X (Twitter)",
+      "hosts": ["x.com", "twitter.com"],
+      "features": [
+        {
+          "id": "trends",
+          "name": "Trends",
+          "help": "\"What's happening\" and trends beside the timeline.",
+          "hide": [
+            "[data-testid=\"sidebarColumn\"] section:has([data-testid=\"trend\"])",
+            "[data-testid=\"sidebarColumn\"] [data-testid=\"trend\"]",
+            "[data-testid=\"sidebarColumn\"] [data-testid=\"news_sidebar\"]",
+            "a[data-testid=\"AppTabBar_Explore_Link\"]"
+          ]
+        },
+        {
+          "id": "for_you",
+          "name": "\"For you\" timeline",
+          "help": "The posts X picks for you. Open \"Following\" to see the accounts you follow.",
+          "path": "^/home/?$",
+          "hide": [
+            "[data-testid=\"primaryColumn\"]:has([role=\"tablist\"] > [role=\"presentation\"]:first-child [aria-selected=\"true\"]) section[role=\"region\"]",
+            "[data-testid=\"primaryColumn\"] [role=\"tablist\"] > [role=\"presentation\"]:first-child:not(:has([aria-selected=\"true\"]))"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "facebook",
+      "name": "Facebook",
+      "hosts": ["facebook.com"],
+      "features": [
+        {
+          "id": "feed",
+          "name": "News feed",
+          "help": "The feed on the start page. Messages, groups and events stay.",
+          "path": "^/(?:home\\.php)?$",
+          "hide": ["[role=\"main\"] [role=\"feed\"]", "[role=\"main\"] div:has(> div > div[data-pagelet^=\"FeedUnit\"])"]
+        },
+        {
+          "id": "reels",
+          "name": "Reels",
+          "help": "Reels shelves, the Reels button and the Reels page.",
+          "hide": ["a[href^=\"/reel/\"]", "a[href^=\"https://www.facebook.com/reel/\"]", "[aria-label=\"Reels\"]", "[aria-label=\"Reels tray\"]"]
+        }
+      ]
+    },
+    {
+      "id": "reddit",
+      "name": "Reddit",
+      "hosts": ["reddit.com"],
+      "features": [
+        {
+          "id": "feed",
+          "name": "Home and popular feed",
+          "help": "The feed on the start page, Popular and All. Communities and posts you open stay.",
+          "path": "^/(?:(?:best|hot|new|top|rising|controversial)/?|r/(?:popular|all)(?:/.*)?)?$",
+          "hide": ["shreddit-feed", "#siteTable", "[data-testid=\"posts-list\"]", "[slot=\"trending-posts\"]"]
+        }
+      ]
+    }
+  ]
+}
