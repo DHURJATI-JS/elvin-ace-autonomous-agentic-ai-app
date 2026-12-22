@@ -1,0 +1,36 @@
+{#
+  code/_base.html - layout of every project tool page of the coding agent (tasks, editor, history, bug hunt,
+  vuln scan, load test, git). Context (app/services/code/web.py:project_page): project, tabs, active_tab,
+  disclaimer. Child templates fill {% block code_content %} and {% block code_scripts %}.
+  js/pages/code-shell.js (loaded on every project page) drives the "slower model answering" banner and the
+  AI usage & cost panel.
+#}
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}code-{{ active_tab }}{% endblock %}
+{% block page_header %}<a title="All code projects" href="/code" class="text-ink-muted hover:text-ink">Code</a><span class="text-ink-faint px-1.5">/</span>{{ project.name }}{% endblock %}
+{% block head %}{% block code_head %}{% endblock %}{% endblock %}
+{% block content %}
+<div id="code-page" class="mx-auto w-full max-w-[1400px] p-3 sm:p-5 space-y-4 animate-fade"
+     data-project-id="{{ project.id }}" data-project-slug="{{ project.slug }}" data-project-name="{{ project.name }}" data-tab="{{ active_tab }}">
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="size-9 shrink-0 rounded-xl grid place-items-center bg-gradient-to-br from-brand-500 to-accent text-white">{{ icon("code", "size-5") }}</span>
+    <div class="min-w-0 flex-1 basis-60">
+      <h2 class="text-lg font-semibold leading-tight break-words">{{ project.name }}</h2>
+      <p class="text-xs text-ink-faint">Folder <code class="break-all">{{ project.folder }}</code> · everything Elvin writes stays inside it</p>
+    </div>
+    <div class="ml-auto flex flex-wrap items-center justify-end gap-1.5">{% block code_actions %}{% endblock %}</div>
+  </div>
+  <nav class="flex gap-1 overflow-x-auto border-b border-line scrollbar-thin" aria-label="Project tools">
+    {% for t in tabs %}
+    <a title="{{ {'tasks': 'Give Elvin a task in this project and watch it work', 'editor': 'Browse, edit and run the project files', 'history': 'Every saved version: compare and restore', 'bughunt': 'Let rules and the AI look for bugs', 'vulns': 'Check the dependencies for known vulnerabilities', 'loadtest': 'Load-test a server you are allowed to test', 'git': 'Commit, and push to GitHub after your approval'}.get(t.key, t.label) }}" href="{{ t.href }}" class="inline-flex shrink-0 items-center gap-1.5 px-3 py-2 -mb-px text-sm border-b-2 transition {{ 'border-brand-500 text-ink font-medium' if t.key == active_tab else 'border-transparent text-ink-muted hover:text-ink' }}"{% if t.key == active_tab %} aria-current="page"{% endif %}>{{ icon(t.icon, "size-4") }}{{ t.label }}</a>
+    {% endfor %}
+  </nav>
+  <div id="slow-model-banner" class="hidden" role="status" aria-live="polite"></div>
+  <div id="integrity-banner" class="hidden" role="status"></div>
+  {% block code_content %}{% endblock %}
+  {% include "code/_usage.html" %}
+  <p class="text-[11.5px] text-ink-faint leading-snug border-t border-line pt-3">{{ icon("shield", "size-3.5 inline -mt-0.5") }} {{ disclaimer }}</p>
+</div>
+{% endblock %}
+{% block scripts %}{% block code_scripts %}{% endblock %}<script type="module" src="{{ static('js/pages/code-shell.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

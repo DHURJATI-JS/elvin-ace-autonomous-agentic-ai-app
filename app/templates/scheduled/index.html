@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block title %}Scheduled actions{% endblock %}
+{% block page_id %}scheduled{% endblock %}
+{% block page_header %}Scheduled actions{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto p-4 sm:p-6 space-y-4 animate-fade">
+  <div class="flex flex-wrap items-end gap-3">
+    <div class="min-w-0">
+      <h2 class="text-xl font-semibold flex items-center gap-2">{{ icon("clock", "size-5 text-brand-400") }} Scheduled actions</h2>
+      <p class="text-sm text-ink-muted">Things you asked Elvin to do later on a paired device - for example "run ipconfig on my PC in 5 minutes" or "run sfc /scannow tonight at 11".</p>
+    </div>
+  </div>
+
+  <p class="text-[11.5px] text-ink-faint leading-snug" id="scheduled-disclaimer" role="note">Disclaimer: scheduled actions run on your paired devices at the set time, only while Elvin Ace and that device are online - an action that could not start in time is marked missed. Risky ones were approved when you scheduled them; nothing else is asked again at run time. Results and the run log are posted to the chat they came from.{% if limit_total %} Limit: {{ limit_total }} scheduled actions.{% endif %}</p>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <div id="sched-filter" class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter scheduled actions by status">
+      {% for value, label, hint in [
+        ("all", "All", "Show every scheduled action"),
+        ("pending_approval", "Waiting for approval", "Show risky actions that wait for your approval before they are scheduled"),
+        ("scheduled", "Scheduled", "Show actions waiting for their time"),
+        ("running", "Running", "Show actions running right now"),
+        ("done", "Done", "Show actions that finished successfully"),
+        ("failed", "Failed", "Show actions that ran and failed"),
+        ("cancelled", "Cancelled", "Show actions that were cancelled before they ran"),
+        ("missed", "Missed", "Show actions that could not run at their time"),
+      ] %}
+      <button class="chip aria-pressed:border-brand-500/60 aria-pressed:bg-brand-500/10 aria-pressed:text-ink" type="button" data-sched-filter="{{ value }}" aria-pressed="{{ 'true' if value == 'all' else 'false' }}" title="{{ hint }}">{{ label }} <span class="tabular-nums" data-count="{{ value }}"></span></button>
+      {% endfor %}
+    </div>
+    <button id="sched-refresh" class="ml-auto btn-ghost btn-xs" type="button" title="Reload the list of scheduled actions from the server">Refresh</button>
+  </div>
+
+  <div id="scheduled-list" class="space-y-2" role="list" aria-label="Scheduled actions"></div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ static('js/pages/scheduled.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

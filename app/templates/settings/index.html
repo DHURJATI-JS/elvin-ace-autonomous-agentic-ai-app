@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}settings{% endblock %}
+{% set radio = "h-8 px-3 rounded-lg text-sm text-ink-muted transition hover:text-ink aria-checked:bg-brand-500 aria-checked:text-white aria-checked:shadow" %}
+{% block content %}
+<div class="max-w-5xl mx-auto p-4 sm:p-6 space-y-6 animate-rise" id="settings-root" data-confirm-word="{{ confirm_word }}" data-theme-pref="{{ prefs.theme }}" data-effort="{{ prefs.default_effort }}">
+  <div>
+    <h2 class="text-xl font-semibold flex items-center gap-2">{{ icon("settings", "size-5 text-brand-400") }} Settings</h2>
+    <p class="text-sm text-ink-muted">Preferences sync to every signed-in device instantly.</p>
+  </div>
+  <p class="text-[11.5px] text-ink-faint leading-snug">Disclaimer: settings change how Elvin behaves on all your devices. The global reset permanently empties the database - there is no undo and no backup is made for you. Secrets (passwords, tokens, API keys) are never shown here; they live in the .env file.</p>
+
+  <nav class="flex flex-wrap gap-1.5 text-xs" aria-label="Settings sections">
+    {% for id, label in [("appearance","Appearance"),("ai","AI"),("notifications","Notifications"),("links","Links & videos"),("location","Location & currency"),("wellbeing","Wellbeing"),("api-keys","API keys"),("ai-models","AI models"),("integrations","Integrations"),("features","Features"),("limits","Limits"),("danger","Global reset")] %}
+    <a title="Jump to “{{ label }}”" class="chip" href="#{{ id }}">{{ label }}</a>
+    {% endfor %}
+  </nav>
+
+  <section id="appearance" class="card p-5 space-y-3">
+    <h3 class="font-semibold">Appearance</h3>
+    <div class="inline-flex rounded-xl border border-line bg-surface-2/60 p-1" role="radiogroup" aria-label="Theme" id="theme-group">
+      <button title="Always use the light look" type="button" role="radio" class="{{ radio }}" data-value="light" aria-checked="false">{{ icon("sun", "size-4 inline -mt-0.5") }} Light</button>
+      <button title="Always use the dark look" type="button" role="radio" class="{{ radio }}" data-value="dark" aria-checked="false">{{ icon("moon", "size-4 inline -mt-0.5") }} Dark</button>
+      <button title="Follow the light or dark setting of your device" type="button" role="radio" class="{{ radio }}" data-value="system" aria-checked="false">System</button>
+    </div>
+    <p class="text-xs text-ink-faint">“System” follows your operating system. Applied on every device without a reload.</p>
+  </section>
+
+  <section id="ai" class="card p-5 space-y-3">
+    <h3 class="font-semibold">Default effort</h3>
+    <p class="text-sm text-ink-muted">How deeply Elvin plans and how long answers may be when nothing else is chosen - used by the terminal <code>ask</code> command and the OpenAI-compatible API (chats keep their own effort selector). CPU fallback models are capped at medium.</p>
+    <div class="inline-flex flex-wrap rounded-xl border border-line bg-surface-2/60 p-1" role="radiogroup" aria-label="Default effort" id="effort-group">
+      {% for e in ["low", "medium", "high", "max"] %}<button title="{{ {'low': 'Short and quick answers', 'medium': 'A balance of speed and depth', 'high': 'Plans longer and answers in more detail', 'max': 'The most thorough and the slowest'}.get(e, e) }}" type="button" role="radio" class="{{ radio }}" data-value="{{ e }}" aria-checked="false">{{ e | capitalize }}</button>{% endfor %}
+    </div>
+  </section>
+
+  <section id="notifications" class="card p-5 space-y-3">
+    <h3 class="font-semibold">Notifications</h3>
+    <div class="flex flex-wrap items-center gap-3">
+      <span class="text-sm" id="desktop-state">Desktop notifications: checking…</span>
+      <button title="Let this browser show a notification while Elvin's tab is in the background" class="btn btn-sm" id="desktop-allow" type="button">Allow desktop notifications</button>
+    </div>
+    <p class="text-xs text-ink-faint">Urgent and warning notifications pop up on the desktop while Elvin's tab is in the background. Your browser decides the permission; you can withdraw it in the site settings at any time.</p>
+    <label class="flex items-center gap-3 text-sm"><input title="Play a short sound for urgent notifications" type="checkbox" id="notif-sound" class="size-4 accent-brand-500"> Play a short sound for urgent notifications</label>
+    <label class="flex items-center gap-3 text-sm"><input title="Read urgent notifications aloud with the browser's voice" type="checkbox" id="notif-speak" class="size-4 accent-brand-500"> Read urgent notifications aloud (browser voice)</label>
+  </section>
+
+  {# Links and videos: app/routers/link_previews.py + static/js/pages/link_previews.js #}
+  <section id="links" class="card p-5 space-y-3" aria-labelledby="links-title">
+    <h3 id="links-title" class="font-semibold">Links &amp; videos</h3>
+    <label class="flex items-center gap-3 text-sm"><input title="Show a small preview under links in answers" type="checkbox" id="link-previews" class="size-4 accent-brand-500" disabled> Show the pages and videos a reply links to under it</label>
+    <p class="text-xs text-ink-faint">Elvin opens a linked page once on this computer to read its title, description and picture - without cookies or anything about you. A link it wrote itself waits for your click when the chat holds text from mail, files or web pages. YouTube, Vimeo and Dailymotion are contacted by your browser only when you press play. <span id="link-previews-max"></span></p>
+  </section>
+
+  {# Location & currency: app/routers/location_api.py + static/js/pages/settings-location.js #}
+  <section id="location" class="card p-5 space-y-3" aria-labelledby="location-title">
+    <div class="flex flex-wrap items-center gap-2">
+      <h3 id="location-title" class="font-semibold">Location &amp; currency</h3>
+      <span id="loc-source" class="badge" title="Where the current location came from"></span>
+    </div>
+    <p class="text-sm text-ink-muted">Used for the Local sections of News, Scams and Market and to pick your price currency. Detected on this PC - your “I live in …” memories, the Windows region and the time zone - never from your IP address. Stored encrypted; change it any time. The Local sections search Google News for your country (and city, if set); <code>LOCAL_FEEDS=false</code> in .env turns that off.</p>
+    <form id="loc-form" class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4 items-end" autocomplete="off">
+      <label class="space-y-1"><span class="label">Country</span><select id="loc-country" class="input h-9" required title="Your country - picks local news, local scam alerts, the local market and the automatic currency"></select></label>
+      <label class="space-y-1"><span class="label">Region / state (optional)</span><input id="loc-region" class="input h-9" maxlength="80" title="Optional region or state, shown with your location"></label>
+      <label class="space-y-1"><span class="label">City (optional)</span><input id="loc-city" class="input h-9" maxlength="80" title="Optional city - local news searches for it as well as the country"></label>
+      <label class="space-y-1"><span class="label">Time zone</span><select id="loc-tz" class="input h-9" title="Your time zone (the list follows the country)"></select></label>
+      <div class="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
+        <button class="btn btn-primary btn-sm" type="submit" title="Save this location - it replaces the automatic detection until you press Detect again">Save location</button>
+        <button class="btn btn-sm" id="loc-detect" type="button" title="Detect the location again from your memories and this PC's region and time zone (offline, no IP lookup)">Detect again</button>
+      </div>
+    </form>
+    <div class="flex flex-wrap items-end gap-3 pt-3 border-t border-line">
+      <label class="space-y-1"><span class="label">Price currency</span><select id="loc-currency" class="input h-9 w-auto" title="Currency for converted prices, cost estimates, trip budgets and savings projections - Auto follows your country"></select></label>
+      <button class="btn-ghost btn-sm" id="fx-refresh" type="button" title="Download today's exchange rates now (the cached rates keep working offline)">Update exchange rates</button>
+      <span id="fx-status" class="text-xs text-ink-faint" aria-live="polite"></span>
+    </div>
+    <p id="loc-disclaimer" class="text-[11.5px] text-ink-faint leading-snug"></p>
+  </section>
+
+  <section id="wellbeing" class="card p-5 space-y-3">
+    <h3 class="font-semibold">Wellbeing sensitivities</h3>
+    <p class="text-sm text-ink-muted">Conditions to be careful about (e.g. ptsd, ocd, anxiety). Elvin uses them to hide or block distressing messages, manipulation and scams in mail and social media, and to choose gentle suggestions. Stored encrypted; only you see them.</p>
+    <div id="sens-chips" class="flex flex-wrap gap-1.5" aria-live="polite"></div>
+    <form id="sens-form" class="flex flex-wrap gap-2" autocomplete="off">
+      <input title="Something Elvin should be careful with, in your own words" id="sens-input" class="input flex-1 min-w-[12rem]" maxlength="40" placeholder="add a sensitivity, e.g. panic attacks" aria-label="Sensitivity">
+      <button title="Add this to the list" class="btn btn-sm" type="submit">Add</button>
+      <button title="Save the list. Elvin respects it in every answer" class="btn btn-primary btn-sm" id="sens-save" type="button" disabled>Save</button>
+    </form>
+    <button title="Show what Elvin noted from your chats as health memories" class="btn-ghost btn-xs h-auto min-h-7 whitespace-normal text-left" id="sens-detected" type="button">Show conditions detected from your health memories</button>
+    <div id="sens-detected-list" class="hidden text-sm"></div>
+  </section>
+
+  <section id="api-keys" class="card p-5 space-y-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <h3 class="font-semibold mr-auto">API keys (OpenAI-compatible API)</h3>
+      <span class="text-xs text-ink-muted" id="keys-count"></span>
+    </div>
+    <p class="text-sm text-ink-muted">Point any OpenAI client at <code id="api-base"></code> with a key below. Models: <code>elvin-agent</code> (memory + smart routing), <code>elvin-auto</code>, <code>gemma</code>, <code>qwen-coder</code>. A key is shown once and stored only as a hash. What each key may do in the external API - its chat, files, tools, memory and limits - and the log of its calls: <a class="underline" href="/api-keys" title="Policies, limits and the log of the external API">API keys page</a>.</p>
+    <form id="key-form" class="flex flex-wrap gap-2" autocomplete="off">
+      <input title="A name that says which program uses the key" id="key-name" class="input flex-1 min-w-[12rem]" maxlength="80" required placeholder="key name, e.g. VS Code, phone app" aria-label="Key name">
+      <button title="Create a key for the OpenAI-compatible API. It is shown once" class="btn btn-primary btn-sm" type="submit">{{ icon("plus", "size-4") }} Create key</button>
+    </form>
+    <div id="key-list" class="divide-y divide-line"></div>
+  </section>
+
+  <section id="ai-models" class="card p-5 space-y-3">
+    <h3 class="font-semibold">AI models the assistant can command</h3>
+    <p class="text-sm text-ink-muted">Register other AI models and agents Elvin may delegate tasks to: Claude Code, Codex CLI, Gemini CLI, Ollama or any OpenAI-compatible URL. Cloud APIs, CLIs on devices and desktop apps ask you first, showing the exact prompt.</p>
+    <a title="Add other AI models and agents that Elvin may ask" class="btn btn-sm" href="/settings/models">Manage AI models</a>
+  </section>
+
+  <section id="integrations" class="card p-5 space-y-3">
+    <h3 class="font-semibold">Integrations</h3>
+    <p class="text-sm text-ink-muted">What is configured in <code>.env</code> - only yes/no and host names, never a secret.</p>
+    <ul id="integration-list" class="divide-y divide-line text-sm"></ul>
+  </section>
+
+  <section id="features" class="card p-5 space-y-3">
+    <h3 class="font-semibold">Feature availability</h3>
+    <p class="text-sm text-ink-muted">Optional models (image, music, voice…) are loaded on demand. When one is missing, only its feature is disabled - with the reason.</p>
+    <ul id="feature-list" class="divide-y divide-line text-sm"></ul>
+  </section>
+
+  <section id="limits" class="card p-5 space-y-3">
+    <details>
+      <summary title="Show how many items and requests are allowed" class="cursor-pointer font-semibold">Limits enforced by the app</summary>
+      <div id="limit-list" class="mt-3 grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3 text-sm"></div>
+    </details>
+  </section>
+
+  <section id="danger" class="card p-5 space-y-3 border-bad/40">
+    <h3 class="font-semibold text-bad flex items-center gap-2">{{ icon("trash", "size-5") }} Global reset</h3>
+    <p class="text-sm">Empties the <strong>entire database</strong>: chats, projects, messages, memories, notes, to-dos, reminders, contacts, mail, files index and versions, jobs, approvals, news, visualizations, devices, API keys, saved passwords, settings, stress results and logs - on every device.</p>
+    <p class="text-sm text-ink-muted">Kept: your account and its sign-ins, the skills registry (built-in skills are re-checked on the next start) and the device blocklist. Redis data of this app is cleared. Files on disk are kept unless you tick the box below - then they are <em>moved</em> to <code>data/recycle/</code>, not destroyed.</p>
+    <label class="flex items-center gap-3 text-sm"><input title="Also move your workspace files to the recycle folder" type="checkbox" id="reset-files" class="size-4 accent-bad"> Also move the workspace files and file versions to the recycle folder</label>
+    <p class="text-xs text-ink-faint">You will be asked for your password, to type {{ confirm_word }}, and then once more whether you are absolutely sure.</p>
+    <button title="Empty the whole database. There is no undo: you confirm with your password first" class="btn btn-danger" id="reset-btn" type="button">Reset everything…</button>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ static('js/pages/settings.js') }}" nonce="{{ csp_nonce }}"></script>
+<script type="module" src="{{ static('js/pages/settings-location.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}planner{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
+  <div class="min-w-0">
+    <h2 class="text-xl font-semibold">Planner</h2>
+    <p class="text-sm text-ink-muted">Elvin searches the web and builds a visual plan: day-by-day timeline, budget chart, packing checklist, places with links and cited sources. Plans stay editable and sync to every device.</p>
+  </div>
+
+  <div class="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+    <form id="trip-form" class="card p-4 sm:p-5 space-y-3" autocomplete="off">
+      <div class="flex items-center gap-2"><span class="text-brand-400">{{ icon("map", "size-5") }}</span><h3 class="font-semibold">Plan a trip</h3></div>
+      <div class="grid gap-3 sm:grid-cols-6">
+        <label class="space-y-1 sm:col-span-4"><span class="label">Destination</span><input title="Where the trip goes" name="destination" class="input" maxlength="120" required placeholder="e.g. Lisbon, Portugal"></label>
+        <label class="space-y-1 sm:col-span-2"><span class="label">Days</span><input title="How many days the trip takes" name="days" class="input" type="number" min="1" max="{{ max_days }}" value="4" required></label>
+        <label class="space-y-1 sm:col-span-2"><span class="label">Start date</span><input title="The first day. Empty = the plan has no dates" name="start_date" class="input" type="date"></label>
+        <label class="space-y-1 sm:col-span-1"><span class="label">Travellers</span><input title="How many people travel" name="travelers" class="input" type="number" min="1" max="20" value="1"></label>
+        <label class="space-y-1 sm:col-span-2"><span class="label">Budget (total)</span><input title="What the whole trip may cost. The plan says when it costs more" name="budget" class="input" type="number" min="0" step="1" placeholder="optional"></label>
+        <label class="space-y-1 sm:col-span-1"><span class="label">Currency</span><input title="The currency of the budget, as a 3-letter code" name="currency" class="input uppercase" maxlength="3" value="{{ price_currency or 'USD' }}" pattern="[A-Za-z]{3}"></label>
+        <label class="space-y-1 sm:col-span-4"><span class="label">Interests</span><input title="What you like, separated by commas" name="interests" class="input" maxlength="300" placeholder="food, museums, hiking (comma separated)"></label>
+        <label class="space-y-1 sm:col-span-2"><span class="label">Pace</span>
+          <select title="How full each day is" name="pace" class="input"><option value="relaxed">Relaxed</option><option value="balanced" selected>Balanced</option><option value="packed">Packed</option></select></label>
+        <label class="space-y-1 sm:col-span-6"><span class="label">Notes</span><input title="Anything the plan has to respect, e.g. children, diet, no flights" name="notes" class="input" maxlength="600" placeholder="e.g. travelling with kids, no flights, vegetarian"></label>
+      </div>
+      <div class="flex items-center gap-2"><span class="text-[11px] text-ink-faint">Uses web search; progress shows in the terminal.</span><button title="Search the web and write a plan with days, budget, packing list and sources" id="trip-run" class="btn btn-primary btn-sm ml-auto" type="submit" data-ai-send>{{ icon("sparkles", "size-4") }} Plan my trip</button></div>
+    </form>
+
+    <form id="generic-form" class="card p-4 sm:p-5 space-y-3" autocomplete="off">
+      <div class="flex items-center gap-2"><span class="text-brand-400">{{ icon("checklist", "size-5") }}</span><h3 class="font-semibold">Day, study or business plan</h3></div>
+      <div class="grid gap-3 grid-cols-3">
+        <label class="space-y-1 col-span-2"><span class="label">Kind</span>
+          <select title="What kind of plan you need" name="kind" class="input"><option value="day">Day plan</option><option value="study">Study plan</option><option value="business">Business plan</option></select></label>
+        <label class="space-y-1"><span class="label">Days</span><input title="How many days the plan covers (optional)" name="days" class="input" type="number" min="1" max="365" placeholder="opt."></label>
+        <label class="space-y-1 col-span-3"><span class="label">What is it for?</span><textarea title="The goal, how much time you have, and what matters to you" name="brief" class="input min-h-[120px]" rows="5" maxlength="2000" required placeholder="e.g. Learn conversational Spanish for a trip in 8 weeks, 45 minutes a day"></textarea></label>
+      </div>
+      <div class="flex"><button title="Write the plan. You can edit it afterwards" id="generic-run" class="btn btn-primary btn-sm ml-auto" type="submit" data-ai-send>{{ icon("sparkles", "size-4") }} Make the plan</button></div>
+    </form>
+  </div>
+
+  <div id="planner-status" class="empty:hidden"></div>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <h3 class="font-semibold mr-2">Your plans</h3>
+    <select title="Show only one kind of plan" id="plan-kind" class="input h-9 w-auto" aria-label="Kind"><option value="">All kinds</option><option value="trip">Trips</option><option value="day">Day plans</option><option value="study">Study plans</option><option value="business">Business plans</option></select>
+    <div class="relative flex-1 min-w-[200px] max-w-sm">
+      <span class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint">{{ icon("search", "size-4") }}</span>
+      <input title="Search your plans by title" id="plan-search" class="input pl-9 h-9" type="search" placeholder="Search plans" aria-label="Search plans" maxlength="100">
+    </div>
+    <span class="ml-auto text-xs text-ink-faint">Up to {{ limits.plans }} plans</span>
+  </div>
+  <div id="plan-list" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+
+  <p class="text-[11.5px] text-ink-faint leading-snug">{{ disclaimers.planner }}</p>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ static('vendor/chart.umd.min.js') }}" nonce="{{ csp_nonce }}"></script>
+<script type="module" src="{{ static('js/pages/planner.js') }}" nonce="{{ csp_nonce }}"></script>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}estimator{% endblock %}
+{% block content %}
+<div id="estimator-root" class="max-w-6xl mx-auto p-4 sm:p-6 space-y-5" data-max-receipts="{{ max_receipts }}">
+  <div class="min-w-0">
+    <h2 class="text-xl font-semibold">Cost estimator</h2>
+    <p class="text-sm text-ink-muted">Upload a machine or technical drawing: Elvin lists the components, asks when something is unclear, searches the web for prices and gives a low / likely / high range with sources. Or turn receipt photos into a clean spreadsheet.</p>
+  </div>
+
+  <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <form id="estimate-form" class="card p-4 sm:p-5 space-y-3" autocomplete="off">
+      <div class="flex items-center gap-2"><span class="text-brand-400">{{ icon("scan", "size-5") }}</span><h3 class="font-semibold">Estimate from a drawing</h3></div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button title="Choose a picture or PDF of a drawing: the AI lists its parts" id="pick-drawing" class="btn btn-sm" type="button">{{ icon("upload", "size-4") }} Choose drawing (image / PDF)</button>
+        <span id="drawing-name" class="text-sm text-ink-muted truncate">No drawing selected</span>
+      </div>
+      <div class="grid gap-3 grid-cols-3">
+        <label class="space-y-1"><span class="label">Currency</span><input title="The currency of the estimate, as a 3-letter code such as EUR" id="est-currency" class="input uppercase" maxlength="3" value="{{ price_currency or 'USD' }}" pattern="[A-Za-z]{3}"></label>
+        <label class="space-y-1"><span class="label">Quantity</span><input title="How many pieces you need" id="est-quantity" class="input" type="number" min="1" max="100000" value="1"></label>
+        <label class="space-y-1 col-span-3"><span class="label">Notes (optional)</span><input title="Material, surface, tolerances - everything that changes the price" id="est-notes" class="input" maxlength="600" placeholder="e.g. aluminium 6061, anodised, tolerance ±0.05 mm"></label>
+      </div>
+      <div class="flex"><button title="List the parts, look up prices on the web and add up a low, likely and high total" id="estimate-run" class="btn btn-primary btn-sm ml-auto" type="submit" data-ai-send>{{ icon("sparkles", "size-4") }} Estimate cost</button></div>
+      <div id="estimate-status" class="empty:hidden"></div>
+    </form>
+
+    <section class="card p-4 sm:p-5 space-y-3" aria-label="Receipts to spreadsheet">
+      <div class="flex items-center gap-2"><span class="text-brand-400">{{ icon("sheet", "size-5") }}</span><h3 class="font-semibold">Receipts to spreadsheet</h3></div>
+      <p class="text-xs text-ink-muted">Photos or PDFs of receipts become rows (date, merchant, category, tax, total, items). All-or-nothing: the sheet is saved only when every receipt was read.</p>
+      <div class="flex flex-wrap items-center gap-2">
+        <button title="Choose photos or PDFs of receipts" id="pick-receipts" class="btn btn-sm" type="button">{{ icon("upload", "size-4") }} Choose receipts</button>
+        <button title="Read the receipts and write them into a spreadsheet, one row each" id="receipts-run" class="btn btn-primary btn-sm ml-auto" type="button" data-ai-send disabled>Create spreadsheet</button>
+      </div>
+      <div id="receipt-files" class="flex flex-wrap gap-1.5"></div>
+      <div id="receipts-status" class="empty:hidden"></div>
+      <div id="receipts-result" class="empty:hidden space-y-2"></div>
+    </section>
+  </div>
+
+  <section id="estimate-view" class="card p-4 sm:p-5 space-y-4 hidden animate-rise" aria-label="Estimate" aria-live="polite"></section>
+
+  <div class="space-y-2">
+    <h3 class="font-semibold">Past estimates</h3>
+    <div id="estimate-list" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+  </div>
+  <p class="text-[11.5px] text-ink-faint leading-snug">{{ disclaimers.estimate }} {{ disclaimers.receipts }} {{ disclaimers.ocr }}</p>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ static('vendor/chart.umd.min.js') }}" nonce="{{ csp_nonce }}"></script>
+<script type="module" src="{{ static('js/pages/planner.js') }}" nonce="{{ csp_nonce }}"></script>
+{% endblock %}

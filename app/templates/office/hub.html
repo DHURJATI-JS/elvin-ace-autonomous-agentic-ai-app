@@ -1,0 +1,81 @@
+{#
+  Office hub: new / import / create with AI + the recent documents, spreadsheets and presentations (AJAX pagination,
+  live across devices through Socket.IO). Built by static/js/pages/office-hub.js.
+#}
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block title %}Office{% endblock %}
+{% block page_id %}office-hub{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ static('js/office/office.css') }}">{% endblock %}
+{% block content %}
+<div id="office-page" class="hub mx-auto w-full max-w-6xl p-4 sm:p-6 space-y-6" data-flux="{{ 1 if flux.available else 0 }}" data-flux-reason="{{ flux.reason }}">
+  <section class="hub-hero animate-rise">
+    <div class="min-w-0">
+      <h2 class="text-2xl font-semibold tracking-tight">Office <span class="text-gradient">suite</span></h2>
+      <p class="mt-1 text-sm text-ink-muted max-w-xl">Documents, spreadsheets and presentations - edited right here, synced live to every device, every save kept as a timestamped version.</p>
+    </div>
+    <div class="hub-new">
+      <button title="Start an empty document in the editor" type="button" class="hub-new-btn" data-new="doc"><span class="o-kind-badge o-kind-doc">{{ icon("doc", "size-[18px]") }}</span><span><b>New document</b><small>Rich text, tables, images, shapes</small></span></button>
+      <button title="Start an empty spreadsheet in the editor" type="button" class="hub-new-btn" data-new="sheet"><span class="o-kind-badge o-kind-sheet">{{ icon("sheet", "size-[18px]") }}</span><span><b>New spreadsheet</b><small>Formulas, charts, filters</small></span></button>
+      <button title="Start an empty presentation in the editor" type="button" class="hub-new-btn" data-new="slides"><span class="o-kind-badge o-kind-slides">{{ icon("slides", "size-[18px]") }}</span><span><b>New presentation</b><small>Themes, layouts, slideshow</small></span></button>
+    </div>
+  </section>
+
+  <section class="hub-ai card animate-rise" aria-labelledby="ai-title">
+    <form id="ai-form" class="hub-ai-form" autocomplete="off">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="hub-ai-orb">{{ icon("sparkles", "size-5") }}</span>
+        <div class="min-w-0">
+          <h3 id="ai-title" class="font-semibold">Create with AI</h3>
+          <p class="text-xs text-ink-muted">Describe it - Elvin plans the outline, writes it and saves it as a new file (only when the answer is complete).</p>
+        </div>
+        <div class="hub-seg ml-auto" role="radiogroup" aria-label="What to create">
+          <button title="Let the AI write a document" type="button" class="hub-seg-btn" data-kind="doc" role="radio" aria-checked="true">{{ icon("doc", "size-4") }} Document</button>
+          <button title="Let the AI build a spreadsheet" type="button" class="hub-seg-btn" data-kind="sheet" role="radio" aria-checked="false">{{ icon("sheet", "size-4") }} Sheet</button>
+          <button title="Let the AI make a presentation" type="button" class="hub-seg-btn" data-kind="slides" role="radio" aria-checked="false">{{ icon("slides", "size-4") }} Slides</button>
+        </div>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-[1fr_200px] mt-4">
+        <input title="The file's title. Empty = the AI chooses one" id="ai-title-input" class="input" maxlength="200" placeholder="Title (optional) - e.g. Q3 product review" aria-label="Title">
+        <select title="Colours and fonts. 'AI chooses' picks what fits the topic" id="ai-theme" class="input" aria-label="Theme"></select>
+      </div>
+      <textarea title="What it is about, who it is for and what must be in it" id="ai-brief" class="input mt-3" rows="3" maxlength="4000" placeholder="What should it contain? e.g. “A 6-slide pitch for a solar backpack: problem, solution, market, pricing, roadmap, ask”" aria-label="Brief"></textarea>
+      <div class="mt-3 flex flex-wrap items-center gap-3">
+        <label id="ai-flux-wrap" class="hub-toggle">
+          <input title="Also make pictures for it with FLUX on this computer" type="checkbox" id="ai-flux">
+          <span class="hub-toggle-ui" aria-hidden="true"></span>
+          <span id="ai-flux-label">Generate pictures with FLUX</span>
+        </label>
+        <span id="ai-flux-reason" class="text-[11.5px] text-warn hidden"></span>
+        <div id="ai-examples" class="o-chipbar"></div>
+        <button title="Write it. The file is saved only when it is complete" type="submit" id="ai-send" class="btn btn-primary ml-auto" data-ai-send data-title="Create with AI">{{ icon("sparkles", "size-4") }} Create</button>
+      </div>
+      <p class="o-disclaimer mt-3">AI-generated content may be inaccurate or incomplete - review facts, numbers and formulas before you rely on or share it.</p>
+    </form>
+    <div id="ai-jobs" class="hub-jobs"></div>
+  </section>
+
+  <section class="space-y-3 animate-rise">
+    <div class="flex flex-wrap items-center gap-2">
+      <h3 class="font-semibold mr-2">Recent files</h3>
+      <div class="o-chipbar" id="hub-filter" role="tablist" aria-label="Filter">
+        <button title="Show every office file" type="button" class="o-chip" data-filter="" aria-pressed="true">All</button>
+        <button title="Show only documents" type="button" class="o-chip" data-filter="doc" aria-pressed="false">Documents</button>
+        <button title="Show only spreadsheets" type="button" class="o-chip" data-filter="sheet" aria-pressed="false">Spreadsheets</button>
+        <button title="Show only presentations" type="button" class="o-chip" data-filter="slides" aria-pressed="false">Presentations</button>
+      </div>
+      <div class="relative ml-auto w-full sm:w-64">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint">{{ icon("search", "size-4") }}</span>
+        <input title="Search your office files by title" id="hub-search" class="input pl-9 h-9" placeholder="Search files" aria-label="Search files" maxlength="100">
+      </div>
+      <button title="Open a Word, Excel, PowerPoint or CSV file here as an editable copy" type="button" class="btn btn-sm" id="hub-import">{{ icon("upload", "size-4") }} Import</button>
+      <input title="Choose the file to import" type="file" id="hub-import-file" class="hidden" accept=".docx,.xlsx,.csv,.tsv,.pptx,.md,.txt,.edoc,.esheet,.eslides" aria-label="Import a file">
+    </div>
+    <div id="hub-templates" class="hub-templates"></div>
+    <div id="hub-list" class="hub-grid"></div>
+  </section>
+  <p class="o-disclaimer">Files live in your workspace (documents/, spreadsheets/, presentations/) and can also be managed on the Files page. Deleting moves a file to the recycle bin. Exports to Word, Excel and PowerPoint are best-effort conversions.</p>
+</div>
+<script id="office-meta" type="application/json" nonce="{{ csp_nonce }}">{{ meta | tojson }}</script>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ static('js/pages/office-hub.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

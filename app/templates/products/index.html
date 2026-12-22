@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}products{% endblock %}
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+  .pr-key { display: inline-block; width: 14px; height: 2px; border-radius: 2px; vertical-align: middle; background: currentColor; }
+  .pr-sel { box-shadow: 0 0 0 2px rgb(124 92 255 / .55); }
+  .pr-dim { opacity: .55; transition: opacity .2s; }
+  #pr-list > .empty, #pr-list > button, #pr-list > .h-1, #pr-list > .alert { grid-column: 1 / -1; }
+</style>
+{% endblock %}
+{% block content %}
+<div id="pr-root" class="mx-auto max-w-6xl space-y-5 p-4 sm:p-6 animate-rise" data-limit="{{ limits.products }}" data-qlimit="{{ limits.questions }}">
+  <div class="flex flex-wrap items-end gap-3">
+    <div class="min-w-0">
+      <h2 class="flex items-center gap-2 text-xl font-semibold">{{ icon("trend", "size-5 text-brand-400") }} Products &amp; prices</h2>
+      <p class="text-sm text-ink-muted">Track product pages: Elvin opens them in the built-in browser, reads title, price and specs, re-checks about once a day and alerts you at your target price.</p>
+    </div>
+  </div>
+  <p class="text-[11.5px] leading-snug text-ink-faint">Disclaimer: prices are read from the shop's page (structured data, page text, OCR of a screenshot or AI vision) and can be wrong, out of date, regional or exclude coupons, shipping and taxes. Always verify on the shop's site before buying. Respect each shop's terms of use - checks are limited to about one per product per day. Not financial or purchasing advice.</p>
+
+  <form id="pr-add" class="card grid items-end gap-3 p-4 sm:grid-cols-[1fr_11rem_auto]" autocomplete="off">
+    <label class="block min-w-0"><span class="label">Product page</span>
+      <input title="The address of the product's page in the shop" id="pr-url" class="input mt-1" type="url" placeholder="https://shop.example.com/product/…" required maxlength="800" aria-label="Product page address"></label>
+    <label class="block"><span class="label">Alert at or below (optional)</span>
+      <input title="You get an alert when the price is at or below this" id="pr-target" class="input mt-1" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 249.99" aria-label="Target price"></label>
+    <button title="Read title and price from the page now and check it once a day" class="btn btn-primary" type="submit" data-ai-send data-title="Track this product">{{ icon("plus", "size-4") }} Track</button>
+  </form>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <div class="relative min-w-[12rem] flex-1">
+      <span class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint">{{ icon("search", "size-4") }}</span>
+      <input title="Search your tracked products" id="pr-search" class="input h-9 pl-9" placeholder="Search products" aria-label="Search products" maxlength="100">
+    </div>
+    <select title="Show all, active or paused products" id="pr-filter" class="input h-9 w-auto text-sm" aria-label="Filter"><option value="">All</option><option value="true">Active</option><option value="false">Paused</option></select>
+    <span id="pr-count" class="text-xs tabular-nums text-ink-faint"></span>
+    <button id="pr-compare-btn" class="btn btn-sm" type="button" disabled title="Select 2-8 products with their checkboxes">{{ icon("chart", "size-4") }} Compare <span id="pr-sel-n" class="tabular-nums">0</span></button>
+    <button id="pr-check-all" class="btn btn-sm" type="button" title="Re-check every product not checked today">{{ icon("clock", "size-4") }} Check due</button>
+  </div>
+
+  <div id="pr-list" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+
+  <!-- one product -->
+  <section id="pr-detail" class="card hidden space-y-4 p-4 sm:p-5 animate-rise" aria-live="polite">
+    <div class="flex flex-wrap items-start gap-3">
+      <div class="min-w-0 flex-1">
+        <h3 id="pr-d-title" class="text-lg font-semibold leading-snug"></h3>
+        <p id="pr-d-meta" class="mt-0.5 text-xs text-ink-muted"></p>
+      </div>
+      <div class="flex flex-wrap gap-1.5">
+        <a id="pr-d-open" class="btn btn-sm" href="#" title="Open in the built-in browser">{{ icon("globe", "size-4") }} Open</a>
+        <button title="Read the current price from the shop's page" id="pr-d-check" class="btn btn-sm" type="button">{{ icon("clock", "size-4") }} Check now</button>
+        <button title="Close the details" id="pr-d-close" class="btn-icon" type="button" aria-label="Close">{{ icon("x", "size-4") }}</button>
+      </div>
+    </div>
+    <div id="pr-d-tiles" class="grid grid-cols-2 gap-3 sm:grid-cols-4"></div>
+    <figure class="min-w-0">
+      <figcaption class="mb-1 flex items-center gap-2 text-xs text-ink-muted"><span id="pr-d-caption">Price at each check</span>
+        <button title="Show the prices as a table instead of a chart, or back" id="pr-d-table-btn" class="btn-ghost btn-xs ml-auto" type="button" aria-pressed="false">Table view</button></figcaption>
+      <div class="relative h-64"><canvas id="pr-d-chart" role="img" aria-label="Price history chart"></canvas></div>
+      <div id="pr-d-table" class="hidden max-h-64 overflow-auto rounded-xl border border-line"></div>
+    </figure>
+    <div id="pr-d-specs"></div>
+    <div class="space-y-2">
+      <h4 class="text-sm font-semibold">Ask AI about this chart</h4>
+      <form id="pr-d-ask" class="flex gap-2" autocomplete="off">
+        <input title="Ask about this product's prices" id="pr-d-q" class="input h-9" placeholder="e.g. Is now a good time to buy? When was it cheapest?" maxlength="800" aria-label="Question about the chart">
+        <button title="Let the AI answer from the stored prices" class="btn btn-primary btn-sm" type="submit" data-ai-send>{{ icon("send", "size-4") }} Ask</button>
+      </form>
+      <div id="pr-d-live" class="hidden rounded-xl border border-line bg-surface-0/60 p-3"><div class="prose-chat text-[13.5px]" id="pr-d-live-text"></div></div>
+      <div id="pr-d-qa" class="space-y-2"></div>
+    </div>
+  </section>
+
+  <!-- comparison -->
+  <section id="pr-compare" class="card hidden space-y-4 p-4 sm:p-5 animate-rise" aria-live="polite">
+    <div class="flex flex-wrap items-center gap-3">
+      <h3 class="flex-1 text-lg font-semibold">Price comparison</h3>
+      <label class="flex items-center gap-2 text-xs text-ink-muted" title="Index every product to 100 at its first check, so different price levels and currencies compare fairly"><input title="Draw every price in percent of its first value, so cheap and expensive products compare well" id="pr-c-norm" type="checkbox" class="accent-brand-500" checked> Index to first check (= 100)</label>
+      <button title="Show the comparison as a table instead of a chart, or back" id="pr-c-table-btn" class="btn-ghost btn-xs" type="button" aria-pressed="false">Table view</button>
+      <button title="Close the comparison" id="pr-c-close" class="btn-icon" type="button" aria-label="Close">{{ icon("x", "size-4") }}</button>
+    </div>
+    <p id="pr-c-note" class="hidden text-xs text-warn"></p>
+    <div id="pr-c-legend" class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted"></div>
+    <div class="relative h-72"><canvas id="pr-c-chart" role="img" aria-label="Price comparison chart"></canvas></div>
+    <div id="pr-c-table" class="hidden max-h-72 overflow-auto rounded-xl border border-line"></div>
+    <div class="space-y-2">
+      <h4 class="text-sm font-semibold">Ask AI about this comparison</h4>
+      <form id="pr-c-ask" class="flex gap-2" autocomplete="off">
+        <input title="Ask about the compared products" id="pr-c-q" class="input h-9" placeholder="e.g. Which one dropped the most? Which is the better deal?" maxlength="800" aria-label="Question about the comparison">
+        <button title="Let the AI answer from the stored prices" class="btn btn-primary btn-sm" type="submit" data-ai-send>{{ icon("send", "size-4") }} Ask</button>
+      </form>
+      <div id="pr-c-live" class="hidden rounded-xl border border-line bg-surface-0/60 p-3"><div class="prose-chat text-[13.5px]" id="pr-c-live-text"></div></div>
+      <div id="pr-c-qa" class="space-y-2"></div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ static('vendor/chart.umd.min.js') }}" nonce="{{ csp_nonce }}"></script>
+<script type="module" src="{{ static('js/pages/products.js') }}" nonce="{{ csp_nonce }}"></script>
+{% endblock %}

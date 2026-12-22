@@ -1,0 +1,63 @@
+{% extends "code/_base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block code_actions %}
+<a title="Browse, edit and run the files of this project" href="/code/p/{{ project.id }}/editor" class="btn btn-sm">{{ icon("edit", "size-4") }} Open editor</a>
+{% endblock %}
+{% block code_content %}
+<div class="grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
+  <aside class="space-y-4 min-w-0">
+    <form id="task-form" class="card p-3 space-y-2" autocomplete="off">
+      <label for="task-prompt" class="label">What should Elvin do?</label>
+      <textarea title="Say what should be built, fixed or explained. Start with 'remember:' to save a fact about the project" id="task-prompt" class="input min-h-[110px]" maxlength="{{ limits.prompt_chars }}" placeholder="e.g. add a /health endpoint with a test  ·  “remember: we use PostgreSQL” saves a project fact" required></textarea>
+      <div id="task-image-tray" class="hidden items-center gap-2 text-xs text-ink-muted"></div>
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="flex items-center gap-1.5 text-xs text-ink-muted" title="Effort: how many fix rounds Elvin may make; high/max hand the GPU to Qwen3-Coder">
+          {{ icon("gauge", "size-4") }}
+          <select title="How many steps Elvin may take: more steps for bigger tasks" id="task-effort" class="bg-transparent text-xs outline-none cursor-pointer" aria-label="Effort">
+            {% for e, n in limits.max_steps.items() %}<option value="{{ e }}" {{ 'selected' if e == 'medium' else '' }}>{{ e | capitalize }} · {{ n }} steps</option>{% endfor %}
+          </select>
+        </label>
+        <button type="button" id="task-attach" class="btn-ghost btn-xs" title="Attach a screenshot of the UI you want (design from a screenshot)">{{ icon("image", "size-4") }} Design</button>
+        <input title="Attach a picture of a design Elvin should build" type="file" id="task-image" class="hidden" accept="image/png,image/jpeg,image/webp,image/gif">
+        <button title="Start the task. Every change waits for your approval before it is written" type="submit" id="task-send" class="ml-auto btn btn-primary btn-sm" data-ai-send data-title="Start the task">{{ icon("send", "size-4") }} Start</button>
+      </div>
+      <p class="text-[11px] text-ink-faint">Nothing is written until you approve the exact diff. One task per project at a time.</p>
+    </form>
+
+    <section class="card p-3 space-y-2">
+      <div class="flex items-center gap-2"><h3 class="font-medium text-sm">Tasks</h3><span class="text-[11px] text-ink-faint">live on every device</span></div>
+      <div id="task-list" class="space-y-1 max-h-[40vh] overflow-y-auto scrollbar-thin" role="list"></div>
+    </section>
+
+    <section class="card p-3 space-y-2">
+      <div class="flex items-center gap-2"><h3 class="font-medium text-sm">{{ icon("terminal", "size-4 inline") }} Run a command</h3><span class="text-[11px] text-ink-faint">sandbox · no network · 180 s</span></div>
+      <form id="run-form" class="flex gap-2" autocomplete="off">
+        <input title="The command to run on a copy of the project in a sandbox without network" id="run-command" class="input h-9 font-mono text-xs" placeholder="python -m pytest -q" maxlength="2000" aria-label="Command">
+        <button title="Run the command in the sandbox" class="btn btn-sm" type="submit">Run</button>
+      </form>
+      <div id="run-output" class="hidden"></div>
+      <details id="run-history" class="rounded-xl border border-line">
+        <summary title="Earlier runs with their result, time and output" class="cursor-pointer select-none px-2.5 py-1.5 text-xs font-medium">{{ icon("clock", "size-3.5 inline -mt-0.5") }} Run history</summary>
+        <div id="run-history-list" class="px-2 pb-2 space-y-1.5 max-h-[40vh] overflow-y-auto scrollbar-thin"></div>
+      </details>
+    </section>
+
+    <section class="card p-3 space-y-2">
+      <div class="flex items-center gap-2"><h3 class="font-medium text-sm">{{ icon("brain", "size-4 inline") }} Project memory</h3><span class="text-[11px] text-ink-faint">only this project</span></div>
+      <form id="memory-form" class="flex gap-2" autocomplete="off">
+        <input title="A fact Elvin should know in every task of this project, e.g. which database you use" id="memory-fact" class="input h-9 text-xs" placeholder="we deploy on Fly.io" maxlength="600" aria-label="Fact to remember">
+        <button title="Save this fact for the tasks of this project" class="btn btn-sm" type="submit">Remember</button>
+      </form>
+      <div id="memory-list" class="space-y-1 max-h-56 overflow-y-auto scrollbar-thin"></div>
+    </section>
+  </aside>
+
+  <section class="card min-w-0 flex flex-col min-h-[60vh]" aria-label="Task">
+    <header id="task-head" class="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
+      <span class="text-sm text-ink-muted">Pick a task, or start a new one.</span>
+    </header>
+    <div id="task-timeline" class="flex-1 overflow-y-auto p-4 space-y-3 scrollbar-thin" role="log" aria-live="polite"></div>
+  </section>
+</div>
+{% endblock %}
+{% block code_scripts %}<script type="module" src="{{ static('js/pages/code-project.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

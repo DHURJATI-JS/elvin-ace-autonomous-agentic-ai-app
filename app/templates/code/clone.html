@@ -1,0 +1,52 @@
+{#
+  code/clone.html - clone a repository safely: quarantine -> README + licence terms -> agree to every term ->
+  ClamAV scan of every file -> import as a project. Behaviour: static/js/pages/code-clone.js.
+#}
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}code-clone{% endblock %}
+{% block page_header %}<a title="All code projects" href="/code" class="text-ink-muted hover:text-ink">Code</a><span class="text-ink-faint px-1.5">/</span>Clone a repository{% endblock %}
+{% block content %}
+<div id="clone-page" class="mx-auto w-full max-w-6xl p-3 sm:p-5 space-y-4 animate-fade" data-selected="{{ selected or '' }}">
+  <div class="flex flex-wrap items-start gap-3">
+    <span class="size-10 shrink-0 rounded-xl grid place-items-center bg-gradient-to-br from-brand-500 to-accent text-white">{{ icon("download", "size-5") }}</span>
+    <div class="min-w-0 flex-1 basis-60">
+      <h2 class="text-lg font-semibold leading-tight">Clone a repository safely</h2>
+      <p class="text-sm text-ink-muted">Elvin downloads it into quarantine, shows you the README and the licence terms, waits until you agree to each one, scans every file with ClamAV and only then imports it as a project you or Elvin can edit.</p>
+    </div>
+    <a title="Back to all code projects" href="/code" class="btn btn-sm">{{ icon("code", "size-4") }} All projects</a>
+  </div>
+
+  <form id="clone-form" class="card p-3 sm:p-4 flex flex-col sm:flex-row gap-2" autocomplete="off" novalidate>
+    <label class="sr-only" for="clone-url">Repository link</label>
+    <input title="The https address of the repository, e.g. https://github.com/owner/repository" id="clone-url" class="input flex-1" type="url" inputmode="url" maxlength="400" spellcheck="false"
+           placeholder="https://github.com/owner/repository" aria-describedby="clone-hosts">
+    <button title="Download it into quarantine first: you read its README and licence, then every file is virus-scanned" id="clone-submit" class="btn btn-primary shrink-0" type="submit">{{ icon("download", "size-4") }} Clone into quarantine</button>
+  </form>
+  <p id="clone-hosts" class="-mt-2 text-[12px] text-ink-faint">Supported: {{ hosts | join(", ") }} · https links only · at most {{ limits.max_mb }} MB and {{ "{:,}".format(limits.max_files) }} files · private GitHub repositories need GITHUB_TOKEN in .env.</p>
+
+  <ol class="grid gap-2 grid-cols-2 sm:grid-cols-5 text-[12px] text-ink-muted" aria-label="How cloning works">
+    <li class="rounded-xl border border-line bg-surface-2/50 px-3 py-2"><span class="font-semibold text-ink">1 · Quarantine</span><br>shallow clone, no hooks, no links</li>
+    <li class="rounded-xl border border-line bg-surface-2/50 px-3 py-2"><span class="font-semibold text-ink">2 · Read</span><br>README and licence</li>
+    <li class="rounded-xl border border-line bg-surface-2/50 px-3 py-2"><span class="font-semibold text-ink">3 · Agree</span><br>tick every term yourself</li>
+    <li class="rounded-xl border border-line bg-surface-2/50 px-3 py-2"><span class="font-semibold text-ink">4 · Scan</span><br>ClamAV checks every file</li>
+    <li class="rounded-xl border border-line bg-surface-2/50 px-3 py-2"><span class="font-semibold text-ink">5 · Import</span><br>new project + first version</li>
+  </ol>
+
+  <div class="grid gap-4 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+    <section class="card p-2 min-h-[220px] min-w-0" aria-label="Your clones">
+      <div class="px-2 pt-1 pb-2 flex items-center gap-2">
+        <h3 class="text-sm font-semibold">Your clones</h3>
+        <span class="ml-auto text-[11px] text-ink-faint">live on every device</span>
+      </div>
+      <div id="clone-list" class="space-y-1"></div>
+    </section>
+    <section id="clone-detail" class="card p-4 sm:p-5 min-h-[340px] min-w-0" aria-live="polite">
+      <div class="empty">{{ icon("download", "size-8") }}<p>Paste a repository link above, or pick a clone on the left.</p></div>
+    </section>
+  </div>
+
+  <p class="text-[11.5px] text-ink-faint leading-snug border-t border-line pt-3">{{ icon("shield", "size-3.5 inline -mt-0.5") }} {{ clone_disclaimer }} {{ disclaimer }}</p>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ static('js/pages/code-clone.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

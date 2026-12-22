@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}insights{% endblock %}
+{% set radio = "h-8 px-3 rounded-lg text-sm text-ink-muted transition hover:text-ink aria-checked:bg-brand-500 aria-checked:text-white aria-checked:shadow" %}
+{% macro region_switch(cat, what) -%}
+  {% if location.known %}
+  <div class="inline-flex rounded-xl border border-line bg-surface-2/60 p-1" role="radiogroup" aria-label="{{ what }} section" data-region-switch="{{ cat }}">
+    <button type="button" role="radio" class="{{ radio }}" data-region="local" aria-checked="true" title="Local {{ what | lower }} for {{ location.label }} (location-aware Google News search)">Local · {{ location.country_name }}</button>
+    <button type="button" role="radio" class="{{ radio }}" data-region="global" aria-checked="false" title="Global {{ what | lower }} from the world feeds">Global</button>
+  </div>
+  {% else %}
+  <a class="chip" href="/settings#location" data-region-prompt="{{ cat }}" title="Set your location in Settings to get a Local section next to Global">Global only · set your location for local {{ what | lower }}</a>
+  {% endif %}
+{%- endmacro %}
+{% block content %}
+<div id="insights-root" class="max-w-6xl mx-auto p-4 sm:p-6 space-y-5" data-tab="{{ tab }}" data-hour="{{ hour }}"
+     data-mc-days="{{ mc_limits.days }}" data-mc-paths="{{ mc_limits.paths }}" data-watch-limit="{{ watchlist_limit }}"
+     data-location-known="{{ 'true' if location.known else 'false' }}" data-location-country="{{ location.country or '' }}">
+  <div class="flex flex-wrap items-start gap-3">
+    <div class="min-w-0">
+      <h2 class="text-xl font-semibold">Insights</h2>
+      <p class="text-sm text-ink-muted">News, scam alerts and markets - updated every day at {{ "%02d"|format(hour) }}:00 and whenever you press <em>Update now</em>. New items appear on every device instantly.{% if location.known %} Local sections follow your location ({{ location.label }}) - <a class="text-brand-400 underline underline-offset-2" href="/settings#location" title="Change your location or price currency">change</a>.{% endif %}</p>
+    </div>
+    <div class="ml-auto flex items-center gap-2">
+      <span id="update-status" class="text-xs text-ink-faint text-right"></span>
+      <button title="Fetch news, scam warnings and market data now" id="update-now" class="btn btn-primary btn-sm" type="button">{{ icon("bolt", "size-4") }} Update now</button>
+    </div>
+  </div>
+  <div id="update-progress" class="hidden"></div>
+
+  <nav class="flex gap-1 border-b border-line overflow-x-auto" role="tablist" aria-label="Insights sections">
+    <a title="Headlines from the news feeds and your local ones" href="/insights/news" id="tab-news" role="tab" data-tab="news" aria-controls="panel-news" class="inline-flex items-center gap-1.5 px-3 h-10 -mb-px border-b-2 text-sm whitespace-nowrap {{ 'border-brand-500 text-ink font-medium' if tab == 'news' else 'border-transparent text-ink-muted hover:text-ink' }}" aria-selected="{{ 'true' if tab == 'news' else 'false' }}">{{ icon("news", "size-4") }} News</a>
+    <a title="Scam warnings, and a check for suspicious messages" href="/insights/scams" id="tab-scams" role="tab" data-tab="scams" aria-controls="panel-scams" class="inline-flex items-center gap-1.5 px-3 h-10 -mb-px border-b-2 text-sm whitespace-nowrap {{ 'border-brand-500 text-ink font-medium' if tab == 'scams' else 'border-transparent text-ink-muted hover:text-ink' }}" aria-selected="{{ 'true' if tab == 'scams' else 'false' }}">{{ icon("shield", "size-4") }} Scams</a>
+    <a title="Prices, your watchlist and simulations" href="/insights/market" id="tab-market" role="tab" data-tab="market" aria-controls="panel-market" class="inline-flex items-center gap-1.5 px-3 h-10 -mb-px border-b-2 text-sm whitespace-nowrap {{ 'border-brand-500 text-ink font-medium' if tab == 'market' else 'border-transparent text-ink-muted hover:text-ink' }}" aria-selected="{{ 'true' if tab == 'market' else 'false' }}">{{ icon("trend", "size-4") }} Market</a>
+  </nav>
+
+  {# ------------------------------------------------------------------ NEWS #}
+  <section id="panel-news" role="tabpanel" aria-labelledby="tab-news" class="space-y-3 {{ '' if tab == 'news' else 'hidden' }}">
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="relative flex-1 min-w-[220px] max-w-md">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint">{{ icon("search", "size-4") }}</span>
+        <input title="Find news by meaning, not only by exact words" class="input pl-9 h-9" type="search" data-search="news" placeholder="Search news (semantic)" aria-label="Search news" maxlength="200">
+      </div>
+      {{ region_switch("news", "News") }}
+      <span class="text-xs text-ink-faint">Sources: {{ feeds.news | join(", ") }}{% if location.known %} · local: Google News ({{ location.country_name }}){% endif %}</span>
+    </div>
+    <div data-list="news" class="grid gap-3 md:grid-cols-2"></div>
+    <p class="text-[11.5px] text-ink-faint leading-snug">{{ disclaimers.news }}</p>
+  </section>
+
+  {# ------------------------------------------------------------------ SCAMS #}
+  <section id="panel-scams" role="tabpanel" aria-labelledby="tab-scams" class="space-y-5 {{ '' if tab == 'scams' else 'hidden' }}">
+    <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <form id="scam-form" class="card p-4 space-y-3" autocomplete="off">
+        <div class="flex items-center gap-2"><span class="text-brand-400">{{ icon("shield", "size-5") }}</span><h3 class="font-semibold">Is this a scam?</h3></div>
+        <p class="text-xs text-ink-muted">Paste a message, e-mail or chat. Elvin checks it against scam rules, the techniques it learned from trusted sources and an AI verdict.</p>
+        <textarea title="Paste the suspicious text. It is only read, nothing in it is opened" id="scam-text" class="input min-h-[110px]" rows="5" maxlength="8000" placeholder="e.g. “Your parcel is on hold - pay the 1.99 customs fee here: bit.ly/…”" aria-label="Message to check"></textarea>
+        <div class="flex items-center gap-2"><span class="text-[11px] text-ink-faint">Treated as data - never executed or followed.</span><button title="Check the text with the scam rules, the learned techniques and the AI" id="scam-check" class="btn btn-primary btn-sm ml-auto" type="submit" data-ai-send>Check message</button></div>
+        <div id="scam-result" class="empty:hidden" aria-live="polite"></div>
+      </form>
+      <section class="card p-4 space-y-3" aria-label="Learned scam techniques">
+        <div class="flex items-center gap-2"><span class="text-brand-400">{{ icon("brain", "size-5") }}</span><h3 class="font-semibold">Learned techniques</h3></div>
+        <p class="text-xs text-ink-muted">Taught automatically by the trusted scam feeds (and pending AI findings you can confirm on the Knowledge page).</p>
+        <div id="techniques" class="space-y-2 max-h-[420px] overflow-y-auto pr-1"></div>
+      </section>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <h3 class="font-semibold mr-2">Scam alerts</h3>
+      <div class="relative flex-1 min-w-[220px] max-w-md">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint">{{ icon("search", "size-4") }}</span>
+        <input title="Find scam warnings by meaning" class="input pl-9 h-9" type="search" data-search="scam" placeholder="Search scam alerts" aria-label="Search scam alerts" maxlength="200">
+      </div>
+      {{ region_switch("scam", "Scam alerts") }}
+      <span class="text-xs text-ink-faint">Sources: {{ feeds.scam | join(", ") }}{% if location.known %} · local: Google News ({{ location.country_name }}){% endif %}</span>
+    </div>
+    <div data-list="scam" class="grid gap-3 md:grid-cols-2"></div>
+    <p class="text-[11.5px] text-ink-faint leading-snug">{{ disclaimers.scam }}</p>
+  </section>
+
+  {# ------------------------------------------------------------------ MARKET #}
+  <section id="panel-market" role="tabpanel" aria-labelledby="tab-market" class="space-y-5 {{ '' if tab == 'market' else 'hidden' }}">
+    <div class="alert alert-warn flex gap-3 items-start" role="note">
+      <span class="text-warn mt-0.5">{{ icon("shield", "size-5") }}</span>
+      {% set first, rest = disclaimers.market.split(". ", 1) %}
+      <p><strong>{{ first }}.</strong> {{ rest }}</p>
+    </div>
+
+    <section id="local-market" class="card p-4 space-y-3" aria-label="Your local market">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-brand-400">{{ icon("trend", "size-5") }}</span>
+        <h3 class="font-semibold">Local market</h3>
+        <span id="local-market-place" class="text-xs text-ink-faint">{{ location.label if location.known else "" }}</span>
+        <label class="ml-auto flex items-center gap-2 text-xs text-ink-muted">Prices in
+          <select id="price-currency" class="input h-8 w-auto" title="Currency for converted prices, cost estimates, trip budgets and savings projections - Auto follows your location (same setting as Settings → Location)"></select></label>
+      </div>
+      <div id="local-market-tiles" class="grid gap-3 grid-cols-2 sm:grid-cols-3">
+        {% if not location.known %}<p class="empty col-span-full">Set your location in <a title="Set your country, so the local index and currency can be shown" class="text-brand-400 underline underline-offset-2" href="/settings#location">Settings → Location</a> to see your country's main index and your currency against the US dollar. Global markets stay below.</p>{% endif %}
+      </div>
+      <p id="fx-note" class="text-[11.5px] text-ink-faint leading-snug">{{ fx_disclaimer }}</p>
+    </section>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <h3 class="font-semibold mr-2">Watchlist <span class="text-xs font-normal text-ink-faint">(global)</span></h3>
+      <form id="add-symbol" class="flex gap-2" autocomplete="off">
+        <input title="A stock, index, crypto or currency symbol, e.g. AAPL, ^SPX, BTC, EURUSD" id="symbol-input" class="input h-9 w-44" placeholder="AAPL, ^SPX, BTC, EURUSD" aria-label="Symbol to add" maxlength="40">
+        <button title="Add this symbol to your watchlist" class="btn btn-sm" type="submit">{{ icon("plus", "size-4") }} Add</button>
+      </form>
+      <button title="Fetch the latest prices of your watchlist" id="refresh-market" class="btn-ghost btn-sm" type="button">{{ icon("bolt", "size-4") }} Refresh prices</button>
+      <span class="ml-auto text-xs text-ink-faint">Daily closes from Stooq (Yahoo fallback) and CoinGecko - may be delayed.</span>
+    </div>
+    <div id="watchlist" class="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6"></div>
+
+    <section id="symbol-detail" class="card p-4 sm:p-5 space-y-4 hidden" aria-label="Symbol detail">
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="min-w-0"><h3 id="detail-title" class="text-lg font-semibold"></h3><p id="detail-sub" class="text-xs text-ink-faint"></p></div>
+        <div class="ml-auto flex gap-1" role="group" aria-label="Range">
+          <button title="Show the last month" class="btn-ghost btn-xs" type="button" data-range="30">1M</button>
+          <button title="Show the last 3 months" class="btn-ghost btn-xs" type="button" data-range="91">3M</button>
+          <button title="Show the last 6 months" class="btn-ghost btn-xs" type="button" data-range="182">6M</button>
+          <button title="Show the last year" class="btn-ghost btn-xs" type="button" data-range="365">1Y</button>
+          <button title="Show the last 5 years" class="btn-ghost btn-xs" type="button" data-range="1825">5Y</button>
+        </div>
+      </div>
+      <div id="detail-stats" class="grid gap-2 grid-cols-2 sm:grid-cols-4 lg:grid-cols-7"></div>
+      <div id="detail-charts" class="space-y-6"></div>
+    </section>
+
+    <div class="grid gap-4 lg:grid-cols-2">
+      <section class="card p-4 space-y-3" aria-label="Monte Carlo simulation">
+        <div class="flex items-center gap-2"><span class="text-brand-400">{{ icon("results", "size-5") }}</span><h3 class="font-semibold">Monte Carlo simulation</h3></div>
+        <p class="text-xs text-ink-muted">Simulates thousands of possible price paths from the symbol's past daily volatility (geometric Brownian motion): percentile fan, probability of loss, VaR and CVaR.</p>
+        <form id="mc-form" class="grid grid-cols-2 sm:grid-cols-4 gap-2 items-end" autocomplete="off">
+          <label class="space-y-1"><span class="label">Symbol</span><input title="The symbol to simulate" id="mc-symbol" class="input h-9" maxlength="40" required></label>
+          <label class="space-y-1"><span class="label">Horizon</span>
+            <select title="How far the simulation looks ahead" id="mc-days" class="input h-9"><option value="21">1 month</option><option value="63">3 months</option><option value="126">6 months</option><option value="252" selected>1 year</option><option value="756">3 years</option><option value="1260">5 years</option></select></label>
+          <label class="space-y-1"><span class="label">Paths</span>
+            <select title="How many random price paths are drawn: more are smoother and slower" id="mc-paths" class="input h-9"><option>500</option><option>1000</option><option selected>2000</option><option>5000</option></select></label>
+          <label class="space-y-1"><span class="label">Seed (optional)</span><input title="A number that makes the same simulation come out again. Empty = random" id="mc-seed" class="input h-9" inputmode="numeric" maxlength="10" placeholder="random"></label>
+          <button title="Draw possible price paths from past ups and downs. This is no forecast" id="mc-run" class="btn btn-primary btn-sm col-span-2 sm:col-span-4" type="submit" data-ai-send>Run simulation</button>
+        </form>
+        <div id="mc-status" class="empty:hidden"></div>
+        <div id="mc-result" class="space-y-4"></div>
+      </section>
+
+      <section class="card p-4 space-y-3" aria-label="AI investment suggestions">
+        <div class="flex items-center gap-2"><span class="text-brand-400">{{ icon("sparkles", "size-5") }}</span><h3 class="font-semibold">AI suggestions</h3><span class="badge badge-warn ml-1">Not financial advice</span></div>
+        <p class="text-xs text-ink-muted">Educational observations from your watchlist's returns, volatility and simulations - never orders to buy or sell.</p>
+        <form id="advice-form" class="flex flex-wrap gap-2 items-end" autocomplete="off">
+          <label class="space-y-1"><span class="label">Risk tolerance</span>
+            <select title="How much up and down you could accept" id="advice-risk" class="input h-9 w-auto"><option value="conservative">Conservative</option><option value="moderate" selected>Moderate</option><option value="aggressive">Aggressive</option></select></label>
+          <label class="space-y-1"><span class="label">Horizon</span>
+            <select title="How long you would leave the money invested" id="advice-horizon" class="input h-9 w-auto"><option>under 1 year</option><option selected>1-3 years</option><option>3-10 years</option><option>10+ years</option></select></label>
+          <button title="Let the AI write general ideas from this data. This is no financial advice" id="advice-run" class="btn btn-primary btn-sm" type="submit" data-ai-send>Generate suggestions</button>
+        </form>
+        <div id="advice-status" class="empty:hidden"></div>
+        <div id="advice-output" class="prose-chat text-[14px]"></div>
+        <a title="Open these ideas as a chart page, where you can ask questions about them" id="advice-link" class="hidden text-sm text-brand-400 underline underline-offset-2" href="/charts">Open with chart and Ask AI</a>
+      </section>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <h3 class="font-semibold mr-2">Market news</h3>
+      <div class="relative flex-1 min-w-[220px] max-w-md">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint">{{ icon("search", "size-4") }}</span>
+        <input title="Find market news by meaning" class="input pl-9 h-9" type="search" data-search="market" placeholder="Search market news" aria-label="Search market news" maxlength="200">
+      </div>
+      {{ region_switch("market", "Market news") }}
+      <span class="text-xs text-ink-faint">Sources: {{ feeds.market | join(", ") }}{% if location.known %} · local: Google News ({{ location.country_name }}){% endif %}</span>
+    </div>
+    <div data-list="market" class="grid gap-3 md:grid-cols-2"></div>
+    <p class="text-[11.5px] text-ink-faint leading-snug">{{ disclaimers.market }} {{ disclaimers.news }}</p>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ static('vendor/chart.umd.min.js') }}" nonce="{{ csp_nonce }}"></script>
+<script type="module" src="{{ static('js/pages/insights.js') }}" nonce="{{ csp_nonce }}"></script>
+{% endblock %}

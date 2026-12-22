@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}plan{% endblock %}
+{% block content %}
+<div id="plan-view" class="max-w-6xl mx-auto p-4 sm:p-6 space-y-5" data-plan-id="{{ plan_id }}" data-office="{{ 'true' if office_available else 'false' }}">
+  <div class="flex flex-wrap items-start gap-3">
+    <a title="Back to all plans" href="/planner" class="btn-icon" aria-label="Back to all plans">{{ icon("map", "size-5") }}</a>
+    <div class="min-w-0 flex-1 basis-60">
+      <div class="flex items-center gap-2"><span id="plan-kind-badge" class="badge">…</span><span id="plan-meta" class="text-xs text-ink-faint truncate"></span></div>
+      <h2 id="plan-title" class="text-xl font-semibold leading-snug break-words">{{ title }}</h2>
+    </div>
+    <div class="flex flex-wrap gap-1.5">
+      <button title="Change days, costs, lists and notes" id="plan-edit" class="btn btn-sm" type="button">{{ icon("edit", "size-4") }} Edit</button>
+      <button title="Save the changes and add up the budget again" id="plan-save" class="btn btn-primary btn-sm hidden" type="button">Save changes</button>
+      <button title="Throw the changes away" id="plan-cancel" class="btn btn-sm hidden" type="button">Cancel</button>
+      <button title="Make an office document of this plan" id="plan-export" class="btn btn-sm" type="button" data-ai-send>{{ icon("doc", "size-4") }} Export document</button>
+      <a title="Download the plan as a Markdown text file" id="plan-md" class="btn btn-sm" href="/api/plans/{{ plan_id }}/markdown">{{ icon("download", "size-4") }} Markdown</a>
+      <button title="Delete this plan (asks first)" id="plan-delete" class="btn btn-sm text-bad" type="button">{{ icon("trash", "size-4") }} Delete</button>
+    </div>
+  </div>
+
+  <div id="plan-edit-banner" class="alert alert-info hidden">Editing - change any field, add or remove items, then press <strong>Save changes</strong>. Totals and the budget chart are recalculated when you save.</div>
+  <div id="plan-tiles" class="grid gap-2 grid-cols-2 sm:grid-cols-4"></div>
+  <section id="plan-summary" class="card p-4 sm:p-5 space-y-2"></section>
+
+  <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div class="space-y-5 min-w-0">
+      <section aria-label="Timeline" class="space-y-3"><h3 class="font-semibold">Timeline</h3><div id="plan-timeline" class="space-y-4"></div></section>
+      <section id="plan-budget-card" class="card p-4 sm:p-5 space-y-3" aria-label="Budget">
+        <div class="flex items-center gap-2"><h3 class="font-semibold">Budget</h3><a title="Open the budget chart and ask questions about it" id="plan-viz-link" class="ml-auto text-xs text-brand-400 underline underline-offset-2 hidden" href="/charts">Ask AI about the budget</a></div>
+        <div id="plan-budget-chart" class="space-y-6"></div>
+        <div id="plan-budget-table"></div>
+      </section>
+    </div>
+    <aside class="space-y-4 min-w-0">
+      <section class="card p-4 space-y-2" aria-label="Checklist"><h3 id="checklist-title" class="font-semibold">Packing checklist</h3><div id="plan-checklist" class="space-y-1.5"></div></section>
+      <section class="card p-4 space-y-2" aria-label="Places"><h3 id="places-title" class="font-semibold">Places</h3><div id="plan-places" class="space-y-2"></div></section>
+      <section class="card p-4 space-y-2" aria-label="More"><div id="plan-extra" class="space-y-4"></div></section>
+      <section class="card p-4 space-y-2" aria-label="Sources"><h3 class="font-semibold">Sources</h3><ol id="plan-sources" class="list-decimal pl-5 space-y-1 text-sm"></ol></section>
+    </aside>
+  </div>
+  <section class="card p-4 space-y-2" aria-label="Notes"><h3 class="font-semibold">Notes</h3><div id="plan-notes" class="text-sm text-ink-muted whitespace-pre-line"></div></section>
+  <p class="text-[11.5px] text-ink-faint leading-snug">{{ disclaimers.planner }}</p>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ static('vendor/chart.umd.min.js') }}" nonce="{{ csp_nonce }}"></script>
+<script type="module" src="{{ static('js/pages/planner.js') }}" nonce="{{ csp_nonce }}"></script>
+{% endblock %}

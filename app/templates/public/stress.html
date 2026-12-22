@@ -1,0 +1,134 @@
+{#
+  public/stress.html - the public stress-test summary (/stress, routers/public_pages.py): the latest Locust runs
+  with aggregate numbers only - name, date, users, duration, requests, failures, p50/p95/p99 - and a latency chart.
+  No endpoint paths, failure messages or notes: the full details stay on the signed-in /results page.
+  Context: runs (public dicts, newest first), totals (run_totals), chart (points for js/pages/login-stress.js),
+  unavailable (the database could not be read).
+#}
+{% extends "public/_layout.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "public/_macros.html" import glyph %}
+{% set pub_page = "stress" %}
+
+{% macro failures_cell(run) -%}
+{%- if run.failures -%}
+<span class="inline-flex items-center gap-1"><span class="pub-warn" title="Some requests failed">{{ glyph("alert-circle", "size-4") }}</span>{{ run.display.failures }}</span>
+{%- else -%}
+<span class="inline-flex items-center gap-1"><span class="pub-ok" title="No failed requests">{{ glyph("check-circle", "size-4") }}</span>0</span>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro summary() %}
+{% if unavailable %}
+<div class="alert alert-warn" role="status">The stress-test results cannot be read right now - please try again in a moment.</div>
+{% elif not runs %}
+<div class="card empty p-10">{{ icon("results", "size-10 text-ink-muted") }}<p>No stress run has been recorded yet.</p></div>
+{% else %}
+<dl class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+  <div class="pub-stat"><dt>Runs shown</dt><dd>{{ totals.runs }}</dd></div>
+  <div class="pub-stat"><dt>Requests</dt><dd>{{ totals.display.requests }}</dd></div>
+  <div class="pub-stat">
+    <dt>Failures</dt>
+    <dd><span class="flex items-center gap-2">{% if totals.failures %}<span class="pub-warn" title="Some requests failed">{{ glyph("alert-circle", "size-5") }}</span>{% else %}<span class="pub-ok" title="No failed requests">{{ glyph("check-circle", "size-5") }}</span>{% endif %}{{ totals.display.failures }}</span><span class="pub-stat-sub">{{ totals.display.failure_pct }} of requests</span></dd>
+  </div>
+  <div class="pub-stat"><dt>Peak users</dt><dd>{{ totals.display.peak_users }}</dd></div>
+</dl>
+
+<figure class="card p-4 sm:p-6" aria-labelledby="chart-title">
+  <figcaption>
+    <h2 id="chart-title" class="text-base font-semibold">Latency per run</h2>
+    <p class="mt-0.5 text-[12.5px] text-ink-muted">Response times of the latest {{ chart | length }} run{{ "s" if chart | length != 1 }}, newest at the top: the bar spans p50 to p99, the dots mark p50, p95 and p99 (log scale). The table below lists every value.</p>
+  </figcaption>
+  <div class="relative mt-4 h-72" id="stress-chart-wrap">
+    <canvas id="stress-chart" role="img" aria-label="Latency per run on a log scale: p50, p95 and p99 of the latest {{ chart | length }} runs. Every value is in the table below."></canvas>
+  </div>
+</figure>
+
+<section class="card overflow-hidden" aria-labelledby="runs-title">
+  <h2 id="runs-title" class="px-5 pb-1 pt-4 text-base font-semibold">Latest runs</h2>
+  <div class="hidden overflow-x-auto md:block">
+    <table class="w-full text-sm">
+      <caption class="sr-only">Latest stress runs with their users, duration, requests, failures and p50 / p95 / p99 response times</caption>
+      <thead class="text-left text-xs text-ink-muted">
+        <tr>
+          <th title="Name and date of the test" scope="col" class="px-5 py-2 font-medium">Run</th>
+          <th title="Simulated visitors at the same time" scope="col" class="py-2 pr-4 text-right font-medium">Users</th>
+          <th title="How long the test ran" scope="col" class="py-2 pr-4 text-right font-medium">Duration</th>
+          <th title="How many requests were sent" scope="col" class="py-2 pr-4 text-right font-medium">Requests</th>
+          <th title="Requests that failed or were answered with an error" scope="col" class="py-2 pr-4 text-right font-medium">Failures</th>
+          <th title="Half of the requests were answered faster than this" scope="col" class="py-2 pr-4 text-right font-medium">p50</th>
+          <th title="95 of 100 requests were answered faster than this" scope="col" class="py-2 pr-4 text-right font-medium">p95</th>
+          <th title="99 of 100 requests were answered faster than this" scope="col" class="py-2 pr-5 text-right font-medium">p99</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-line">
+        {% for r in runs %}
+        <tr>
+          <th scope="row" class="px-5 py-3 text-left font-normal"><span class="block font-medium text-ink">{{ r.name }}</span><time class="text-xs text-ink-muted" datetime="{{ r.created_at }}" data-local-time>{{ r.date }}</time></th>
+          <td class="py-3 pr-4 text-right tabular-nums">{{ r.display.users }}</td>
+          <td class="whitespace-nowrap py-3 pr-4 text-right tabular-nums">{{ r.display.duration }}</td>
+          <td class="py-3 pr-4 text-right tabular-nums">{{ r.display.requests }}</td>
+          <td class="py-3 pr-4 text-right tabular-nums">{{ failures_cell(r) }}</td>
+          <td class="whitespace-nowrap py-3 pr-4 text-right tabular-nums">{{ r.display.p50 }}</td>
+          <td class="whitespace-nowrap py-3 pr-4 text-right tabular-nums">{{ r.display.p95 }}</td>
+          <td class="whitespace-nowrap py-3 pr-5 text-right tabular-nums">{{ r.display.p99 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <ul class="divide-y divide-line md:hidden" role="list">
+    {% for r in runs %}
+    <li class="px-4 py-3.5">
+      <p class="font-medium">{{ r.name }}</p>
+      <p class="mt-0.5 text-xs text-ink-muted"><time datetime="{{ r.created_at }}" data-local-time>{{ r.date }}</time> · {{ r.display.users }} users · {{ r.display.duration }}</p>
+      <dl class="mt-2.5 grid grid-cols-3 gap-x-3 gap-y-2 text-xs">
+        <div><dt class="text-ink-muted">Requests</dt><dd class="font-medium tabular-nums">{{ r.display.requests }}</dd></div>
+        <div><dt class="text-ink-muted">Failures</dt><dd class="font-medium tabular-nums">{{ failures_cell(r) }}</dd></div>
+        <div><dt class="text-ink-muted">Req/s</dt><dd class="font-medium tabular-nums">{{ r.display.rps }}</dd></div>
+        <div><dt class="text-ink-muted">p50</dt><dd class="font-medium tabular-nums">{{ r.display.p50 }}</dd></div>
+        <div><dt class="text-ink-muted">p95</dt><dd class="font-medium tabular-nums">{{ r.display.p95 }}</dd></div>
+        <div><dt class="text-ink-muted">p99</dt><dd class="font-medium tabular-nums">{{ r.display.p99 }}</dd></div>
+      </dl>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% if not current_user %}
+<p class="flex items-start gap-2 text-sm text-ink-muted">{{ icon("lock", "mt-0.5 size-4 shrink-0") }}<span>Per-endpoint numbers, failure messages and timelines are shown to the signed-in owner only. <a title="Every endpoint and every failure is shown after you sign in" class="pub-link" href="/auth/login?next=%2Fresults">Sign in for the full results</a></span></p>
+{% endif %}
+{% endif %}
+<p class="pub-disclaimer" role="note"><strong class="font-semibold text-ink">Disclaimer:</strong> results describe one run on this hardware with the models that were loaded at the time; they are not a performance guarantee. AI endpoints are expected to answer 429 while the 4-worker queue is full - the test counts that as correct back-pressure, not as a failure.</p>
+{% endmacro %}
+
+{% block content %}
+<div class="mx-auto max-w-6xl space-y-5 p-4 animate-rise sm:p-6">
+  <div class="flex flex-wrap items-end gap-3">
+    <div class="mr-auto min-w-0">
+      <h2 class="flex items-center gap-2 text-xl font-semibold">{{ icon("results", "size-5 text-brand-400") }} Stress tests - public summary</h2>
+      <p class="text-sm text-ink-muted">What visitors see without signing in: aggregate numbers of the latest runs, no endpoint details.</p>
+    </div>
+    <a title="Open the Results page with every endpoint" class="btn btn-sm" href="/results">Full results{{ glyph("arrow-right", "size-4") }}</a>
+  </div>
+  {{ summary() }}
+</div>
+{% endblock %}
+
+{% block public_body %}
+<div class="pub-section space-y-6 pb-4 pt-10 sm:pt-14">
+  <div class="max-w-3xl">
+    <p class="pub-kicker animate-rise">Verified under load</p>
+    <h1 class="pub-h1 mt-2 animate-rise [animation-delay:60ms]">Stress tests</h1>
+    <p class="pub-lead mt-3 animate-rise [animation-delay:120ms]">Elvin Ace is load-tested with Locust on the PC it runs on: many virtual users open pages and use the app at the same time - in the full runs, the real AI too. These are the latest runs.</p>
+  </div>
+  <div class="space-y-6 animate-rise [animation-delay:180ms]">{{ summary() }}</div>
+</div>
+{% endblock %}
+
+{% block scripts %}{{ super() }}
+{% if chart %}
+<script id="stress-chart-data" type="application/json" nonce="{{ csp_nonce }}">{{ chart | tojson }}</script>
+<script src="{{ static('vendor/chart.umd.min.js') }}" nonce="{{ csp_nonce }}"></script>
+<script type="module" src="{{ static('js/pages/login-stress.js') }}" nonce="{{ csp_nonce }}"></script>
+{% endif %}
+{% endblock %}

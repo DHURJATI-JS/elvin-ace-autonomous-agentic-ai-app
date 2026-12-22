@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}devices{% endblock %}
+{% block content %}
+<div id="devices-root" class="max-w-7xl mx-auto p-4 sm:p-6 space-y-5"
+     data-limits='{{ limits | tojson }}' data-actions='{{ actions | tojson }}' data-lan-only="{{ '1' if lan_only else '0' }}">
+
+  <div class="flex flex-wrap items-start gap-3 animate-rise">
+    <div class="min-w-0">
+      <h2 class="text-xl font-semibold flex items-center gap-2">{{ icon("devices", "size-6 text-brand-400") }} Devices</h2>
+      <p class="text-sm text-ink-muted">Control up to {{ limits.devices }} computers (Windows, macOS, Linux) from any signed-in device on your home network, and see or block every browser that uses Elvin Ace.</p>
+    </div>
+    <div class="ml-auto flex flex-wrap gap-2">
+      <button title="Read the state of every device again" class="btn btn-sm" id="refresh-all" type="button">{{ icon("clock", "size-4") }} Refresh</button>
+      <button title="Get a one-time code that connects another computer or browser" class="btn btn-primary btn-sm" id="add-device" type="button">{{ icon("plus", "size-4") }} Add device</button>
+    </div>
+  </div>
+
+  <div class="alert alert-warn text-[13px] leading-relaxed" role="note" id="devices-disclaimer">
+    <strong>Remote-control disclaimer.</strong> Anyone who can sign in to Elvin Ace can run the allowed actions on paired
+    devices. Shutting down, Claude Code and stopping processes always need your approval (power also your password)
+    <em>and</em> must be enabled in the device's own <code>policy.json</code>. Agents only connect from your home network{{ "" if lan_only else " (LAN-only is OFF)" }},
+    never delete files and never run arbitrary shell commands. Clicking or typing on another computer can still send,
+    buy or change things there - watch the screenshot before you act. Only pair computers you own.
+  </div>
+
+  <div id="overview" class="flex flex-wrap gap-2 text-xs" aria-live="polite"></div>
+
+  <div class="grid gap-5 xl:grid-cols-3">
+    <div class="xl:col-span-2 space-y-5 min-w-0">
+      <section class="card p-4 sm:p-5 space-y-3" aria-labelledby="h-this-pc" id="this-pc">
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 id="h-this-pc" class="font-semibold flex items-center gap-2">{{ icon("devices", "size-5 text-brand-400") }} This PC</h3>
+          <span id="this-pc-badge" class="badge">…</span>
+          <div id="this-pc-actions" class="ml-auto flex flex-wrap gap-1.5"></div>
+        </div>
+        <p class="text-xs text-ink-faint">Let Elvin control the computer it runs on, so “open … on this device” works without installing anything. Elvin starts its own device agent here in the background (no window) and stops it when the app stops. Its own <code>policy.json</code> applies like on any device: power actions, Claude Code and stopping processes stay off, terminals and command boxes are refused, and every approval still applies. Browser tabs and phones are never devices.</p>
+        <div id="this-pc-body" class="text-sm" aria-live="polite"></div>
+      </section>
+
+      <section class="space-y-2" aria-labelledby="h-agents">
+        <div class="flex items-center gap-2">
+          <h3 id="h-agents" class="font-semibold">Paired devices</h3>
+          <span class="text-xs text-ink-faint">agents + browser extensions · live status</span>
+        </div>
+        <div id="device-list" class="grid gap-3 sm:grid-cols-2"></div>
+      </section>
+
+      <section class="card p-4 sm:p-5 space-y-4" aria-labelledby="h-control" id="control-card">
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 id="h-control" class="font-semibold flex items-center gap-2">{{ icon("bolt", "size-5 text-accent") }} Control</h3>
+          <select id="control-device" class="input input-xs w-auto ml-auto" aria-label="Device to control"></select>
+        </div>
+        <div id="control" class="space-y-4"></div>
+      </section>
+
+      <section class="card p-4 sm:p-5 space-y-3" aria-labelledby="h-history">
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 id="h-history" class="font-semibold flex items-center gap-2">{{ icon("terminal", "size-5 text-brand-400") }} Command history</h3>
+          <select id="history-filter" class="input input-xs w-auto ml-auto" aria-label="Filter history by device">
+            <option value="">all devices</option>
+          </select>
+        </div>
+        <div id="history" class="divide-y divide-line"></div>
+      </section>
+    </div>
+
+    <div class="space-y-5 min-w-0">
+      <section class="card p-4 space-y-3" aria-labelledby="h-sessions">
+        <div>
+          <h3 id="h-sessions" class="font-semibold flex items-center gap-2">{{ icon("globe", "size-5 text-brand-400") }} Browser sessions</h3>
+          <p class="text-xs text-ink-faint">Every signed-in browser counts as a device (max {{ limits.sessions }}). Sign one out, or block it so it cannot use the app again: blocking also blocks its IP address unless that is this PC or other signed-in browsers share it.</p>
+          <p class="text-xs text-ink-faint">A device that knows the password can still sign in from a different network. To shut everyone out, change <code>ADMIN_PASSWORD</code> in <code>.env</code> and restart Elvin Ace - that signs every device out.</p>
+        </div>
+        <div id="session-list" class="space-y-2"></div>
+      </section>
+
+      <section class="card p-4 space-y-3" aria-labelledby="h-pairings">
+        <h3 id="h-pairings" class="font-semibold flex items-center gap-2">{{ icon("lock", "size-5 text-brand-400") }} Open pairing codes</h3>
+        <div id="pairing-list" class="space-y-2"></div>
+      </section>
+
+      <section class="card p-4 space-y-3" aria-labelledby="h-blocked">
+        <h3 id="h-blocked" class="font-semibold flex items-center gap-2">{{ icon("shield", "size-5 text-bad") }} Blocked</h3>
+        <div id="blocked-list" class="space-y-2"></div>
+      </section>
+
+      <section class="card p-4 space-y-3" aria-labelledby="h-procedures" id="procedures">
+        <div>
+          <h3 id="h-procedures" class="font-semibold flex items-center gap-2">{{ icon("bolt", "size-5 text-accent") }} Learned procedures</h3>
+          <p class="text-xs text-ink-faint">Steps you showed Elvin when it could not find something in an app (one line each: click …, press …, type …, wait …). They are stored encrypted and used automatically next time for the same app and goal - every run still asks for your approval first and shows the steps. Keys that open a command runner, lock the screen or delete are refused.</p>
+        </div>
+        <div id="procedure-list" class="space-y-2"></div>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ static('js/pages/devices.js') }}" nonce="{{ csp_nonce }}"></script>
+<script type="module" src="{{ static('js/pages/devices_procedures.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

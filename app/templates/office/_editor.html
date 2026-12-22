@@ -1,0 +1,27 @@
+{#
+  Base of every office editor page. The page module builds the editor inside #office-page from the API
+  (GET /api/office/files/{id}); themes/layouts/shapes come from the #office-meta JSON (app/services/office/model.py).
+  Blocks: office_css (extra stylesheet), office_body (initial skeleton), office_scripts.
+#}
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block title %}{{ title }}{% endblock %}
+{% block main_class %}overflow-hidden{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ static('js/office/office.css') }}">{% block office_css %}{% endblock %}{% endblock %}
+{% block page_header %}<a title="All documents, spreadsheets and presentations" href="/office" class="text-ink-muted hover:text-ink transition">Office</a><span class="text-ink-faint px-1.5">/</span><span id="office-crumb">{{ title }}</span>{% endblock %}
+{% block content %}
+<div id="office-page" class="office-shell" data-file-id="{{ file.id }}" data-kind="{{ kind }}" data-version="{{ file.version }}"
+     data-title="{{ file.title }}" data-flux="{{ 1 if flux.available else 0 }}" data-flux-reason="{{ flux.reason }}"
+     data-export="{{ export_formats | join(',') }}" data-present-url="{{ file.present_url or '' }}">
+  {% block office_body %}
+  <div class="flex-1 grid place-items-center p-10">
+    <div class="w-full max-w-3xl space-y-3" aria-busy="true">
+      <div class="skeleton h-10"></div><div class="skeleton h-64"></div><div class="skeleton h-6 w-2/3"></div>
+    </div>
+  </div>
+  {% endblock %}
+</div>
+<noscript><div class="alert alert-warn m-4">The office editors need JavaScript.</div></noscript>
+<script id="office-meta" type="application/json" nonce="{{ csp_nonce }}">{{ meta | tojson }}</script>
+{% endblock %}
+{% block scripts %}{% block office_scripts %}{% endblock %}{% endblock %}

@@ -1,0 +1,180 @@
+{#
+  auth/login.html - the sign-in page, which is also the app's public showcase: hero (name, logo, tagline), the
+  sign-in form, a "verified" strip with live numbers from the latest stress runs, every feature area, how it works
+  (SVG diagram) and links to the public Legal and Stress-test pages. Only visitors see it (signed-in users are
+  redirected), so it shows nothing private.
+  Context: next_url, username, errors (the form, posted to /auth/login exactly as before); features
+  (public_pages.FEATURES) and verified (public_pages.verified_summary(), None without runs) from routers/auth.py.
+#}
+{% extends "public/_layout.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "public/_macros.html" import glyph, how_diagram %}
+{% set pub_page = "login" %}
+{% block public_body %}
+<section class="relative overflow-x-clip" aria-labelledby="hero-title">
+  <div class="pub-hero-grid" aria-hidden="true"></div>
+  {# Phones: name + tagline, the form, then the details. From lg up: text on the left, the form on the right. #}
+  <div class="pub-section grid gap-y-8 pb-12 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-x-14 lg:gap-y-5 lg:pb-16 lg:pt-16">
+    <div class="min-w-0 lg:col-start-1 lg:row-start-1 lg:self-end">
+      <p class="pub-eyebrow animate-rise"><span class="pub-live" aria-hidden="true"></span>Local-first · agentic · private</p>
+      <div class="mt-6 flex items-center gap-4 animate-rise [animation-delay:60ms] sm:gap-5">
+        <span class="pub-orbit" aria-hidden="true">
+          <svg class="pub-orbit-rings" viewBox="0 0 100 100">
+            <circle class="pub-orbit-ring" cx="50" cy="50" r="47"/>
+            <circle class="pub-orbit-ring" cx="50" cy="50" r="35"/>
+            <g class="pub-orbit-a"><circle cx="50" cy="3" r="4"/></g>
+            <g class="pub-orbit-b"><circle cx="15" cy="50" r="3.4"/></g>
+          </svg>
+          <span class="logo-orb"></span>
+        </span>
+        <h1 id="hero-title" class="text-5xl font-semibold tracking-tight sm:text-6xl lg:text-7xl">Elvin <span class="pub-gradient">Ace</span></h1>
+      </div>
+      <p class="mt-6 max-w-2xl text-xl leading-snug text-ink animate-rise [animation-delay:120ms] sm:text-2xl">A local-first agentic AI workspace that plans and completes multi-step work across all your devices.</p>
+    </div>
+
+    <section id="signin" class="pub-signin animate-rise [animation-delay:150ms] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center" aria-labelledby="signin-title">
+      <form method="post" action="/auth/login" class="pub-signin-card space-y-4" autocomplete="on">
+        {{ csrf_input() }}
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <div>
+          <h2 id="signin-title" class="text-lg font-semibold">Sign in</h2>
+          <p class="mt-1 text-sm text-ink-muted">Welcome back - one account for this workspace, <span class="whitespace-nowrap">no sign-up</span>.</p>
+        </div>
+        {% if errors %}<div class="alert alert-error" role="alert">{{ errors[0] }}</div>{% endif %}
+        <label class="block" title="The user name from the server's .env file">
+          <span class="label">Username</span>
+          <input class="input mt-1" name="username" value="{{ username }}" autocomplete="username" required maxlength="120" autofocus>
+        </label>
+        <label class="block" title="The password from the server's .env file">
+          <span class="label">Password</span>
+          <input class="input mt-1" type="password" name="password" autocomplete="current-password" required maxlength="1024">
+        </label>
+        <button class="btn btn-primary w-full" type="submit">Sign in</button>
+        <p class="text-[12px] leading-snug text-ink-muted">The login is defined in the server's <code>.env</code> file. Sign in from up to 10 devices; changes sync instantly between them.</p>
+        <p class="flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-3 text-[12.5px]">
+          <a title="What you agree to when you use Elvin Ace" class="pub-link" href="/legal">Disclaimer &amp; terms</a>
+          <a title="How the app behaves under load" class="pub-link" href="/stress">Stress-test results</a>
+        </p>
+      </form>
+    </section>
+
+    <div class="min-w-0 lg:col-start-1 lg:row-start-2 lg:self-start">
+      <p class="pub-lead max-w-2xl animate-rise [animation-delay:180ms]">Gemma thinks, Qwen3-Coder codes, FLUX.2 paints, ACE-Step composes, Whisper and Chatterbox listen and speak, Qwen3-Embedding remembers - on your own GPU, with everything synced live between your devices.</p>
+      <ul class="mt-6 flex flex-wrap gap-2 animate-rise [animation-delay:240ms]" role="list" aria-label="At a glance">
+        <li class="pub-chip">{{ icon("cpu", "size-4 shrink-0") }}Runs on your PC &amp; GPU</li>
+        <li class="pub-chip">{{ icon("puzzle", "size-4 shrink-0") }}~110 tools · 22 skills</li>
+        <li class="pub-chip">{{ icon("devices", "size-4 shrink-0") }}Up to 10 devices, synced live</li>
+        <li class="pub-chip">{{ icon("lock", "size-4 shrink-0") }}AES-256-GCM at rest</li>
+        <li class="pub-chip">{{ icon("shield", "size-4 shrink-0") }}You approve risky actions</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+{% if verified is defined %}{# None = no run stored yet; undefined = a caller without the numbers: no strip #}
+<section id="verified" class="pub-section scroll-mt-24" aria-labelledby="verified-title" data-reveal>
+  <div class="card pub-verified p-5 sm:p-6">
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <h2 id="verified-title" class="flex items-center gap-2.5 text-base font-semibold"><span class="pub-verified-icon">{{ glyph("gauge-fast", "size-5") }}</span>Verified under load</h2>
+      <a title="Every published load test" class="pub-link inline-flex items-center gap-1 text-sm" href="/stress">All stress runs{{ glyph("arrow-right", "size-4") }}</a>
+    </div>
+    {% if verified %}
+    {% set run = verified.latest %}
+    <p class="mt-2 text-sm text-ink-muted">Latest Locust run <span class="text-ink">“{{ run.name }}”</span> · <time datetime="{{ run.created_at }}" data-local-time>{{ run.date }}</time> · {{ run.display.users }} users · {{ run.display.duration }}</p>
+    {% else %}
+    <p class="mt-2 text-sm text-ink-muted">No stress run has been recorded yet.</p>
+    {% endif %}
+    {% if verified %}
+    {% set totals = verified.totals %}
+    <dl class="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div class="pub-stat"><dt>Requests</dt><dd>{{ run.display.requests }}<span class="pub-stat-sub">{{ run.display.rps }} per second</span></dd></div>
+      <div class="pub-stat">
+        <dt>Failures</dt>
+        <dd><span class="flex items-center gap-2">{% if run.failures %}<span class="pub-warn" title="Some requests failed">{{ glyph("alert-circle", "size-5") }}</span>{% else %}<span class="pub-ok" title="No failed requests">{{ glyph("check-circle", "size-5") }}</span>{% endif %}{{ run.display.failures }}</span><span class="pub-stat-sub">{{ run.display.failure_pct }} of requests</span></dd>
+      </div>
+      <div class="pub-stat"><dt>p95 latency</dt><dd>{{ run.display.p95 }}<span class="pub-stat-sub">p50 {{ run.display.p50 }} · p99 {{ run.display.p99 }}</span></dd></div>
+      {% if totals.runs > 1 %}
+      <div class="pub-stat"><dt>Last {{ totals.runs }} runs</dt><dd>{{ totals.display.requests }}<span class="pub-stat-sub">requests · {{ totals.display.failures }} failed</span></dd></div>
+      {% else %}
+      <div class="pub-stat"><dt>Users</dt><dd>{{ run.display.users }}<span class="pub-stat-sub">for {{ run.display.duration }}</span></dd></div>
+      {% endif %}
+    </dl>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+{% if features %}
+<section id="features" class="pub-section scroll-mt-24 pt-20 sm:pt-24" aria-labelledby="features-title">
+  <div class="max-w-3xl" data-reveal>
+    <p class="pub-kicker">What it does</p>
+    <h2 id="features-title" class="pub-h2 mt-2">One workspace for everything you do</h2>
+    <p class="pub-lead mt-3">Every area shares one memory, one set of skills and one approval flow - from chat and voice to office files, code, your devices and your inbox.</p>
+  </div>
+  {# Icon tints cycle through five tones (decoration only): no two neighbours share one in 2 or 3 columns. #}
+  {% set tones = ["violet", "cyan", "pink", "amber", "emerald"] %}
+  <ul class="feat-grid mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="list">
+    {% for f in features %}
+    <li class="feat-cell" data-reveal>
+      <article class="feat-card card card-hover" aria-labelledby="feat-{{ f.key }}">
+        <div class="flex items-center gap-3">
+          <span class="feat-icon tone-{{ tones[loop.index0 % 5] }}">{{ glyph(f.icon, "size-5") }}</span>
+          <h3 id="feat-{{ f.key }}" class="text-[15px] font-semibold">{{ f.title }}</h3>
+        </div>
+        <p class="mt-3 text-[13.5px] leading-relaxed text-ink-muted">{{ f.text }}</p>
+        <ul class="mt-auto flex flex-wrap gap-1.5 pt-4" role="list" aria-label="{{ f.title }} highlights">
+          {% for tag in f.tags %}<li class="feat-tag">{{ tag }}</li>{% endfor %}
+        </ul>
+      </article>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section id="how" class="pub-section scroll-mt-24 pt-20 sm:pt-24" aria-labelledby="how-title">
+  <div class="max-w-3xl" data-reveal>
+    <p class="pub-kicker">How it works</p>
+    <h2 id="how-title" class="pub-h2 mt-2">Your devices, your PC, your models</h2>
+    <p class="pub-lead mt-3">Elvin Ace is a server on your own computer. Every device talks to it, and it talks to the models on your GPU and to your encrypted database - nothing leaves without your approval.</p>
+  </div>
+  <div class="mt-10 grid items-start gap-8 lg:grid-cols-[26rem_minmax(0,1fr)] xl:grid-cols-1">
+    <figure class="hw-figure" data-reveal>
+      {{ how_diagram() }}
+      <figcaption class="sr-only">Diagram: your devices, Elvin Ace on your PC, the local models on your GPU, and your data with its security layers.</figcaption>
+    </figure>
+    <ol class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" role="list">
+      <li class="pub-step" data-reveal>
+        <span class="pub-step-num" aria-hidden="true">1</span>
+        <div><h3 class="font-semibold">Ask from any device</h3><p class="mt-1 text-[13.5px] leading-relaxed text-ink-muted">Type or talk in the browser on your phone or PC, or let a paired device agent act for you.</p></div>
+      </li>
+      <li class="pub-step" data-reveal>
+        <span class="pub-step-num" aria-hidden="true">2</span>
+        <div><h3 class="font-semibold">Elvin plans the work</h3><p class="mt-1 text-[13.5px] leading-relaxed text-ink-muted">The planner picks skills and tools, shows every step live and stops for your approval before anything risky.</p></div>
+      </li>
+      <li class="pub-step" data-reveal>
+        <span class="pub-step-num" aria-hidden="true">3</span>
+        <div><h3 class="font-semibold">Your GPU does the work</h3><p class="mt-1 text-[13.5px] leading-relaxed text-ink-muted">Gemma, Qwen3-Coder, FLUX.2, ACE-Step and the voice models run locally; the GPU goes to whichever model needs it.</p></div>
+      </li>
+      <li class="pub-step" data-reveal>
+        <span class="pub-step-num" aria-hidden="true">4</span>
+        <div><h3 class="font-semibold">Everything stays yours</h3><p class="mt-1 text-[13.5px] leading-relaxed text-ink-muted">Results sync to every signed-in device and are stored encrypted, with a virus scan on every file that enters.</p></div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="pub-section pt-20 sm:pt-24" aria-labelledby="cta-title" data-reveal>
+  <div class="pub-cta">
+    <div class="min-w-0">
+      <h2 id="cta-title" class="text-xl font-semibold tracking-tight sm:text-2xl">Your workspace is ready when you are.</h2>
+      <p class="mt-1.5 text-sm text-ink-muted">Read the terms, check the load-test numbers, then sign in.</p>
+    </div>
+    <div class="flex shrink-0 flex-wrap gap-2">
+      <a title="Go to the sign-in form" class="btn btn-primary" href="#signin" data-focus-signin>Sign in</a>
+      <a title="What you agree to when you use Elvin Ace" class="btn" href="/legal">Disclaimer &amp; terms</a>
+      <a title="Results of the latest load tests" class="btn" href="/stress">Stress tests</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

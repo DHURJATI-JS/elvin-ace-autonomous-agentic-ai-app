@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}chat{% endblock %}
+{% block main_class %}overflow-hidden{% endblock %}
+{% block page_header %}<span id="chat-title">{{ title }}</span>{% endblock %}
+{% block content %}
+<div class="flex h-full w-full min-h-0">
+  {# Desktop: a column. Phone (< md): hidden until the "Chats" button opens it as a drawer (Esc / backdrop close). #}
+  <aside id="chat-sidebar" class="w-72 shrink-0 border-r border-line hidden md:flex flex-col bg-surface-1/40 backdrop-blur" aria-label="Chats">
+    <div class="p-3 space-y-2.5 border-b border-line">
+      <div class="flex items-center gap-2">
+        <button id="new-chat" class="btn btn-primary flex-1" type="button" title="Start a new, empty chat">{{ icon("plus", "size-4") }} New chat</button>
+        <button id="chat-drawer-close" class="btn-icon md:hidden" type="button" aria-label="Close the chat list" title="Close the chat list">{{ icon("x", "size-5") }}</button>
+      </div>
+      <div class="relative">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint">{{ icon("search", "size-4") }}</span>
+        <input id="chat-search" class="input pl-9 h-9" placeholder="Search chats" aria-label="Search chats" maxlength="100">
+      </div>
+      <div class="flex items-center gap-1.5">
+        <select id="chat-project" class="input h-8 text-xs flex-1" aria-label="Project" title="Show only the chats of one project"><option value="">No project</option></select>
+        <button id="chat-archived" class="btn-ghost btn-xs" type="button" aria-pressed="false" aria-label="Show archived chats" title="Show archived chats (click again for the active ones)">{{ icon("archive", "size-4") }}</button>
+      </div>
+      <div id="chat-filter" class="hidden" aria-live="polite"></div>
+    </div>
+    <div id="chat-list" class="flex-1 overflow-y-auto p-2 space-y-0.5 scrollbar-thin" role="list"></div>
+  </aside>
+  <div id="chat-drawer-scrim" class="hidden fixed inset-0 z-40 bg-black/40 md:hidden" aria-hidden="true"></div>
+
+  <section id="chat-main" class="flex-1 flex flex-col min-w-0 relative" data-chat-id="{{ chat_id or '' }}"
+           data-max-chars="{{ limits.message_chars }}" data-max-attachments="{{ limits.attachments }}"
+           data-max-pictures="{{ limits.pictures }}" data-picture-mb="{{ limits.picture_mb }}"
+           data-max-folders="{{ limits.folders }}" data-folder-files="{{ limits.folder_files }}"
+           data-folder-mb="{{ limits.folder_mb }}" data-file-mb="{{ limits.file_mb }}" data-request-mb="{{ limits.request_mb }}">
+    <div id="chat-phonebar" class="md:hidden flex items-center gap-2 border-b border-line px-3 py-1.5">
+      <button id="chat-drawer-btn" class="btn-ghost btn-sm" type="button" aria-controls="chat-sidebar" aria-expanded="false" title="Show your chats">{{ icon("menu", "size-4") }} Chats</button>
+      <span class="flex-1"></span>
+      <button id="phone-new-chat" class="btn btn-primary btn-sm" type="button" title="Start a new, empty chat">{{ icon("plus", "size-4") }} New chat</button>
+    </div>
+    <div id="messages" class="flex-1 overflow-y-auto scrollbar-thin">
+      <div id="messages-inner" class="mx-auto w-full max-w-3xl px-4 py-6 space-y-6"></div>
+    </div>
+
+    <div id="drop-hint" class="drop-hint hidden">Drop files, folders or pictures to attach - a folder is attached as one unit · videos up to {{ limits.video_minutes }} min, audio up to {{ limits.audio_minutes }} min</div>
+
+    <form id="composer" class="mx-auto w-full max-w-3xl px-3 sm:px-4 pb-4" autocomplete="off">
+      <div id="attach-tray" class="flex flex-wrap gap-2 pb-2 empty:hidden"></div>
+      <div class="card p-2 focus-within:border-brand-500/60 transition">
+        <textarea id="composer-input" class="w-full resize-none bg-transparent px-2.5 py-2 text-[14.5px] outline-none max-h-56 min-h-[44px] leading-relaxed placeholder:text-ink-faint" rows="1" placeholder="Ask, plan or delegate anything - e.g. “make a calm lofi track with cover art”" maxlength="{{ limits.message_chars }}" aria-label="Message"></textarea>
+        <div class="flex items-center gap-1 pt-1">
+          <button type="button" class="btn-icon" id="attach-btn" title="Attach files or pictures (you can also drop or paste them) - Elvin reads videos up to {{ limits.video_minutes }} min and audio up to {{ limits.audio_minutes }} min on this device" aria-label="Attach files or pictures">{{ icon("paperclip", "size-[18px]") }}</button>
+          <button type="button" class="btn-icon" id="folder-btn" title="Attach a folder (kept as one folder)" aria-label="Attach a folder">{{ icon("folder", "size-[18px]") }}</button>
+          <button type="button" class="btn-icon" id="camera-btn" title="Take a photo with the camera" aria-label="Take a photo">{{ icon("camera", "size-[18px]") }}</button>
+          <button type="button" class="btn-icon hidden sm:inline-flex" id="shot-btn" title="Screenshot - mark it up or pixelate private parts before sending" aria-label="Take a screenshot">{{ icon("scan", "size-[18px]") }}</button>
+          <button type="button" class="btn-icon" id="voice-btn" title="Speak instead of typing - transcribed with Whisper turbo" aria-label="Speak (voice input)">{{ icon("mic", "size-[18px]") }}</button>
+          <button type="button" class="btn-icon web-toggle" id="web-btn" aria-pressed="false" title="Search the web: have Elvin look your questions up and list the sources (stays on until you turn it off)" aria-label="Search the web">{{ icon("globe", "size-[18px]") }}<span class="web-toggle-label" aria-hidden="true">Web</span></button>
+          <input title="Choose files or pictures to attach" type="file" id="file-input" class="hidden" multiple>
+          <input title="Choose a whole folder to attach" type="file" id="folder-input" class="hidden" webkitdirectory multiple>
+          <label class="ml-1 flex items-center gap-1.5 text-xs text-ink-muted" title="Effort: how deeply Elvin plans and thinks">
+            {{ icon("gauge", "size-4") }}
+            <select id="effort" class="h-7 bg-transparent text-xs outline-none cursor-pointer" aria-label="Effort">
+              {% for e in efforts %}<option value="{{ e }}" {{ 'selected' if e == 'medium' else '' }}>{{ e | capitalize }}</option>{% endfor %}
+            </select>
+          </label>
+          <span id="char-count" class="ml-auto text-[11px] text-ink-faint tabular-nums"></span>
+          <button type="button" id="stop-btn" class="btn btn-sm hidden" title="Stop the reply that is being written in this chat">{{ icon("stop", "size-4") }} Stop</button>
+          <button type="submit" id="send-btn" class="btn btn-primary btn-sm" data-ai-send data-title="Send to Elvin (Enter) - Shift+Enter starts a new line" title="Send to Elvin (Enter) - Shift+Enter starts a new line" aria-label="Send">{{ icon("send", "size-4") }}<span class="hidden sm:inline">Send</span></button>
+        </div>
+      </div>
+      <p class="mt-1.5 text-center text-[11px] text-ink-faint">AI can be wrong - check important facts. Risky actions always ask for your approval. <a title="What you agree to when you use Elvin Ace" href="/legal" class="underline">Disclaimer</a></p>
+    </form>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ static('js/pages/chat.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

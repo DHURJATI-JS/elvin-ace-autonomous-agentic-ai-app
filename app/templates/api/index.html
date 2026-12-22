@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}api-keys{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-6 animate-rise" id="api-root">
+  <div class="flex flex-wrap items-start gap-3">
+    <div class="flex-1 min-w-64">
+      <h2 class="text-xl font-semibold flex items-center gap-2">{{ icon("lock", "size-5 text-brand-400") }} API keys</h2>
+      <p class="text-sm text-ink-muted">Let other apps talk to Elvin Ace. Each key has its own chat, its own memory and its own rules - the rules hold in that chat whoever writes there.</p>
+    </div>
+    <button id="new-key" class="btn btn-primary" type="button" title="Create an API key for another app and choose what it may do">{{ icon("plus", "size-4") }} New API key</button>
+  </div>
+  <p class="text-[11.5px] text-ink-faint leading-snug">Disclaimer: an app with a key can send messages and files to your Elvin Ace until the key is revoked or expires. Give every app its own key, allow only what it needs, and never put a key into a public page or repository. How to use a key: <a class="underline" href="/help/api" title="Open the API reference with examples">API reference</a>.</p>
+
+  <section class="space-y-3" aria-labelledby="keys-title">
+    <div class="flex items-center gap-2">
+      <h3 id="keys-title" class="font-semibold mr-auto">Keys</h3>
+      <span class="text-xs text-ink-muted" id="keys-limit"></span>
+    </div>
+    <div id="keys" class="grid gap-3 lg:grid-cols-2"></div>
+  </section>
+
+  <section id="log" class="card p-4 sm:p-5 space-y-3" aria-labelledby="log-title">
+    <div class="flex flex-wrap items-center gap-2">
+      <h3 id="log-title" class="font-semibold mr-auto">API log</h3>
+      <span class="text-xs text-ink-faint" id="log-kept"></span>
+      <button id="log-refresh" class="btn btn-sm" type="button" title="Load the newest calls">Refresh</button>
+    </div>
+    <p class="text-sm text-ink-muted">Every call, also refused ones and wrong keys: when, which key, from which address, the result and a short summary without secrets.</p>
+    <form id="log-filters" class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4" autocomplete="off">
+      <label class="space-y-1 sm:col-span-2"><span class="label">Search by meaning</span><input id="f-q" class="input h-9" maxlength="500" placeholder="e.g. failed uploads of invoices" title="Finds calls by what they were about, not only by their exact words"></label>
+      <label class="space-y-1"><span class="label">Key</span><select id="f-key" class="input h-9" title="Only the calls of one key"><option value="">All keys</option><option value="0">No valid key</option></select></label>
+      <label class="space-y-1"><span class="label">Result</span><select id="f-status" class="input h-9" title="Only successful calls, only errors or one group of status codes"><option value="">All</option><option value="ok">Successful</option><option value="errors">All errors</option><option value="4xx">4xx - refused</option><option value="5xx">5xx - failed here</option></select></label>
+      <label class="space-y-1"><span class="label">Error code</span><input id="f-code" class="input h-9" maxlength="40" placeholder="rate_limited" title="Only calls with exactly this error code"></label>
+      <label class="space-y-1"><span class="label">IP address</span><input id="f-ip" class="input h-9" maxlength="64" placeholder="203.0.113.7" title="Only calls from this address"></label>
+      <label class="space-y-1"><span class="label">From</span><input id="f-since" type="datetime-local" class="input h-9" title="Only calls after this time"></label>
+      <label class="space-y-1"><span class="label">Until</span><input id="f-until" type="datetime-local" class="input h-9" title="Only calls before this time"></label>
+      <div class="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
+        <button class="btn btn-primary btn-sm" type="submit" title="Show the calls these filters match">Search</button>
+        <button class="btn-ghost btn-sm" type="button" id="log-clear" title="Remove every filter">Clear filters</button>
+      </div>
+    </form>
+    <form id="log-ask" class="flex flex-wrap gap-2" autocomplete="off">
+      <input id="ask-q" class="input flex-1 min-w-[14rem]" maxlength="1000" minlength="3" placeholder="Ask the AI about these calls, e.g. “Which app had the most errors this week and why?”" aria-label="Question about the API log" title="The AI answers from the calls the filters above match">
+      <button class="btn btn-sm" type="submit" data-ai-send title="Let the AI answer from the calls the filters match">{{ icon("sparkles", "size-4") }} Ask AI</button>
+    </form>
+    <div id="ask-answer" class="hidden rounded-xl border border-line bg-surface-2/50 p-3" aria-live="polite"></div>
+    <div id="log-stats" class="flex flex-wrap gap-1.5 text-xs"></div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="text-left text-xs text-ink-muted"><tr class="border-b border-line">
+          <th title="When the call came in" class="py-1.5 pr-3 font-medium">Time</th><th title="Which API key made the call" class="py-1.5 pr-3 font-medium">Key</th><th title="The address that was called" class="py-1.5 pr-3 font-medium">Call</th><th title="The answer: 200 is fine, 4xx means the call was refused, 5xx means the app failed" class="py-1.5 pr-3 font-medium">Result</th><th title="How long the answer took" class="py-1.5 pr-3 font-medium">Took</th><th title="The network address the call came from" class="py-1.5 pr-3 font-medium">Address</th><th title="What the call did" class="py-1.5 font-medium">Summary</th></tr></thead>
+        <tbody id="log-rows"></tbody>
+      </table>
+    </div>
+    <button id="log-more" class="btn btn-sm mx-auto hidden" type="button" title="Show older calls">Load more</button>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ static('js/pages/api-access.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

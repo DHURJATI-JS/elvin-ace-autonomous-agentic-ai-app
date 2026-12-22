@@ -1,0 +1,25 @@
+{% extends "code/_base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block code_actions %}
+<button title="Look up every dependency on OSV.dev: known vulnerabilities, malicious and missing packages" type="button" id="btn-scan" class="btn btn-primary btn-sm">{{ icon("shield", "size-4") }} Scan dependencies</button>
+{% endblock %}
+{% block code_content %}
+<div class="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
+  <section class="card p-3 space-y-2 min-w-0">
+    <h3 class="font-medium text-sm">Scans</h3>
+    <p class="text-[11.5px] text-ink-faint">Python, npm, Go, Rust, Ruby and PHP manifests and lockfiles are checked against OSV.dev. Packages that don't exist on their registry and known-malicious packages are reported too.</p>
+    <div id="scans" class="space-y-1 max-h-[60vh] overflow-y-auto scrollbar-thin" role="list"></div>
+  </section>
+  <section class="card p-3 min-w-0 space-y-3">
+    <div id="scan-head" class="text-sm text-ink-muted">Start a scan or pick one.</div>
+    <div class="flex flex-wrap gap-2 items-center">
+      <select title="Show only one kind of finding" id="filter" class="input input-xs w-auto" aria-label="Filter">
+        <option value="">all findings</option><option value="vulnerable">vulnerable</option><option value="malicious">malicious</option><option value="missing">does not exist</option><option value="unpinned">unpinned</option><option value="unverified">not verified</option>
+      </select>
+    </div>
+    <div id="findings" class="space-y-2"></div>
+    <p class="text-[11px] text-ink-faint">Advisory data comes from OSV.dev and can be incomplete or wrong; a clean scan is not a security audit. “Fix” rewrites the manifest after you approve the exact diff - re-lock your lockfile afterwards.</p>
+  </section>
+</div>
+{% endblock %}
+{% block code_scripts %}<script type="module" src="{{ static('js/pages/code-vulns.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}results{% endblock %}
+{% block content %}
+<div class="max-w-7xl mx-auto p-4 sm:p-6 space-y-5 animate-rise" id="results-root">
+  <div class="flex flex-wrap items-end gap-3">
+    <div class="min-w-0">
+      <h2 class="text-xl font-semibold flex items-center gap-2">{{ icon("results", "size-5 text-brand-400") }} Stress-test results</h2>
+      <p class="text-sm text-ink-muted">Locust load tests run against this app: throughput, latency percentiles, every endpoint and every failure.</p>
+    </div>
+  </div>
+  <p class="text-[11.5px] text-ink-faint leading-snug">Disclaimer: results describe one run on this hardware with the models that were loaded at the time; they are not a performance guarantee. AI endpoints are expected to answer 429 while the 4-worker queue is full - the test counts that as correct back-pressure, not as a failure. Run heavy tests only against your own instance.</p>
+
+  <details class="card p-4 text-sm">
+    <summary title="Show the command and its options" class="cursor-pointer font-medium">How to run a stress test</summary>
+    <div class="mt-3 space-y-2 text-ink-muted">
+      <p>From the project folder (the app must be running; the login is read from <code>.env</code> and never printed):</p>
+      <pre class="rounded-xl bg-[#0b0d14] text-[#dfe3f0] p-3 text-xs overflow-x-auto">.venv/Scripts/python.exe scripts/stress/run_stress.py --users 10 --spawn-rate 2 --run-time 60s --name "smoke"</pre>
+      <p>Every built-in feature gets its own task group: it reads, makes one safe <code>stress-…</code> write and deletes it again (deleted files and documents wait in the recycle bin - purging needs your approval). The feature coverage table shows what was covered and why anything was skipped.</p>
+      <p>The run is stored here (and as JSON in <code>data/results/</code>); open pages update live. <code>--no-ai</code> skips the endpoints that call the language model, <code>--with-media</code> adds one FLUX image and one ACE-Step track (GPU-heavy), <code>--ui</code> also opens the main pages at phone, tablet and desktop width and lists layout problems (read-only), <code>--env-file</code> tests another instance with its own login.</p>
+    </div>
+  </details>
+
+  {# One column up to xl: next to the sidebar there is no room for the list and the tables side by side. The list
+     scrolls on its own, so on a phone the details are one short swipe away (js: choosing a run jumps to them). #}
+  <div class="grid grid-cols-1 gap-5 xl:grid-cols-[19rem_minmax(0,1fr)] items-start">
+    <section class="card p-2 min-w-0 xl:sticky xl:top-4" aria-labelledby="runs-title">
+      <h3 id="runs-title" class="px-2 pt-1 pb-2 text-sm font-semibold">Runs</h3>
+      <div id="run-list" class="space-y-1 max-h-72 overflow-y-auto overscroll-contain scrollbar-thin xl:max-h-[calc(100dvh-12rem)]"></div>
+    </section>
+
+    <section id="run-detail" class="space-y-5 min-w-0 scroll-mt-4" aria-live="polite">
+      <div class="card p-10 empty" id="run-empty">{{ icon("results", "size-10 text-ink-faint") }}<p>Select a run to see its details.</p></div>
+      <div id="run-body" class="space-y-5 hidden animate-rise">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="min-w-0 flex-1 basis-60"><h3 class="text-lg font-semibold leading-snug break-words" id="run-name"></h3><p class="text-xs text-ink-muted" id="run-meta"></p></div>
+          <div class="flex gap-2"><button class="btn btn-sm" id="run-download" type="button" title="Download this run as a JSON file">{{ icon("download", "size-4") }} JSON</button>
+          <button title="Remove this run from the page. Its JSON file on disk stays" class="btn-ghost btn-sm text-bad" id="run-delete" type="button">{{ icon("trash", "size-4") }} Delete</button></div>
+        </div>
+        <div class="grid gap-3 grid-cols-2 sm:grid-cols-5" id="run-kpis"></div>
+
+        <section class="card p-4 space-y-2" aria-labelledby="fail-title">
+          <h4 id="fail-title" class="font-semibold">Failure details</h4>
+          <div id="fail-list" class="text-sm"></div>
+          <p id="run-notes" class="text-xs text-ink-muted break-words"></p>
+        </section>
+
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+          <figure class="card p-4 min-w-0"><figcaption class="text-xs text-ink-muted mb-1">Throughput over time (requests/s and failures/s)</figcaption><div class="relative h-60"><canvas id="rps-chart" role="img" aria-label="Requests per second over time"></canvas></div></figure>
+          <figure class="card p-4 min-w-0"><figcaption class="text-xs text-ink-muted mb-1">Latency over time (ms) - p50 · p95 · p99</figcaption><div class="relative h-60"><canvas id="lat-chart" role="img" aria-label="Latency percentiles over time"></canvas></div></figure>
+        </div>
+
+        <section class="card p-4 space-y-2" aria-labelledby="cov-title" id="cov-card">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h4 id="cov-title" class="font-semibold">Feature coverage</h4>
+            <p class="text-xs text-ink-muted" id="cov-summary"></p>
+            <div class="flex gap-1 sm:ml-auto" role="group" aria-label="Show features">
+              <button title="Show every feature" class="btn-ghost btn-sm aria-pressed:bg-brand-500/10 aria-pressed:text-ink" type="button" data-cov-filter="" aria-pressed="true">All</button>
+              <button title="Show only features the run tested" class="btn-ghost btn-sm aria-pressed:bg-brand-500/10 aria-pressed:text-ink" type="button" data-cov-filter="covered" aria-pressed="false">Covered</button>
+              <button title="Show only features the run left out, with the reason" class="btn-ghost btn-sm aria-pressed:bg-brand-500/10 aria-pressed:text-ink" type="button" data-cov-filter="skipped" aria-pressed="false">Skipped</button>
+            </div>
+          </div>
+          <p class="text-[11.5px] leading-snug text-ink-muted">Under each feature: why a step was skipped, AI / job timings and notes (what was tested when there is nothing to report). * = p95 of the slowest endpoint.</p>
+          <div class="hidden md:grid cov-grid pb-1 border-b border-line text-xs text-ink-faint select-none" aria-hidden="true">
+            <span>Feature</span><span>Status</span><span class="text-right">Requests</span><span class="text-right">Failures</span><span class="text-right">p95</span>
+          </div>
+          <div id="cov-rows" role="list" aria-labelledby="cov-title"></div>
+        </section>
+
+        {# The optional UI check of the run (run_stress.py --ui): pass / fail and load time of every page at three widths #}
+        <section class="card p-4 space-y-2" aria-labelledby="ui-title" id="ui-card">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h4 id="ui-title" class="font-semibold">UI check</h4>
+            <p class="text-xs text-ink-muted" id="ui-summary"></p>
+            <div class="flex gap-1 sm:ml-auto" role="group" aria-label="Show pages" id="ui-filter">
+              <button title="Show every page that was opened" class="btn-ghost btn-sm aria-pressed:bg-brand-500/10 aria-pressed:text-ink" type="button" data-ui-filter="" aria-pressed="true">All</button>
+              <button title="Show only pages with a problem" class="btn-ghost btn-sm aria-pressed:bg-brand-500/10 aria-pressed:text-ink" type="button" data-ui-filter="failed" aria-pressed="false">With problems</button>
+            </div>
+          </div>
+          <p class="text-[11.5px] leading-snug text-ink-muted" id="ui-hint">A headless browser opened the pages at phone (375 px), tablet (768 px) and desktop (1440 px) width and looked for content wider than the screen, covered or tiny buttons, unreadable contrast, script errors and slow loading. It only looks and cannot judge taste. Open a row to see what it found.</p>
+          <div class="hidden md:grid ui-grid pb-1 border-b border-line text-xs text-ink-faint select-none" id="ui-head" aria-hidden="true">
+            <span>Page</span><span>Phone</span><span>Tablet</span><span>Desktop</span>
+          </div>
+          <div id="ui-rows" role="list" aria-labelledby="ui-title"></div>
+        </section>
+
+        <section class="card p-4 space-y-2" aria-labelledby="ep-title">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h4 id="ep-title" class="font-semibold">Endpoints <span class="text-xs font-normal text-ink-muted">(choose a column to sort)</span></h4>
+            <input title="Show only endpoints whose method or address contains these words" id="ep-filter" type="search" class="input h-9 w-full sm:ml-auto sm:w-60" placeholder="Filter, e.g. files or POST" aria-label="Filter the endpoints">
+          </div>
+          <div class="overflow-x-auto scrollbar-thin" tabindex="0" role="region" aria-labelledby="ep-title">
+            <table class="w-full text-sm">
+              <thead class="text-left text-xs text-ink-faint"><tr id="ep-head"></tr></thead>
+              <tbody id="ep-rows" class="divide-y divide-line"></tbody>
+            </table>
+          </div>
+          <div class="flex flex-wrap items-center gap-3"><button title="Show 50 more endpoints" id="ep-more" class="btn btn-sm hidden" type="button">Show more</button><span id="ep-count" class="text-xs text-ink-muted" role="status"></span></div>
+        </section>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ static('vendor/chart.umd.min.js') }}" nonce="{{ csp_nonce }}"></script>
+<script type="module" src="{{ static('js/pages/results.js') }}" nonce="{{ csp_nonce }}"></script>
+{% endblock %}

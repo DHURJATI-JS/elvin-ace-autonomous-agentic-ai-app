@@ -1,0 +1,59 @@
+{#
+  legal.html - the disclaimer & terms of use (LEGAL_VERSION). Public: visitors read it in the public layout (block
+  public_body); signed-in users read it in the app shell (block content), and only they get the
+  "I understand and accept" form - POST /legal/accept still needs the login. The access gate sends signed-in users
+  here until they accepted (app/core/access.py). Both views show the same text (macro terms).
+#}
+{% extends "public/_layout.html" %}
+{% set pub_page = "legal" %}
+{% macro terms() %}
+<div class="alert alert-warn"><strong>No warranty, no liability, no responsibility.</strong> Elvin Ace is provided "as is", without warranty of any kind. Its author and contributors accept no liability for any loss, damage or cost arising from its use, or from anything the AI says, writes, generates, sends, deletes, buys, posts, blocks or does on your devices.</div>
+<ul class="list-disc pl-5 space-y-1.5">
+  <li><strong>AI output can be wrong.</strong> Answers, code, documents, summaries, charts, OCR results and plans may be inaccurate. Check anything important.</li>
+  <li><strong>Not professional advice.</strong> Nothing is medical, mental-health, legal, tax or financial advice. Market data, Monte Carlo simulations and investment suggestions are illustrative, based on past data, and cannot predict the future. You may lose money.</li>
+  <li><strong>You approve risky actions.</strong> Sending e-mails or messages, posting, deleting, blocking contacts or devices, power actions on devices, GitHub pushes and new skills always wait for your explicit approval. You are responsible for what you approve.</li>
+  <li><strong>Automation of websites and devices</strong> (built-in browser, extension, device agents, WhatsApp/Telegram/e-mail guards) may break, click the wrong thing, or violate a site's terms. Only automate accounts and devices you own, and only where allowed.</li>
+  <li><strong>Voices &amp; images.</strong> Only clone voices and upload pictures you own or have explicit permission to use. Never use generated voices, images or music to impersonate or deceive anyone.</li>
+  <li><strong>Scam / manipulation detection</strong> is heuristic and AI based: it misses things and flags harmless messages. Content hidden for your wellbeing can be reviewed at any time.</li>
+  <li><strong>Security features reduce risk but cannot remove it</strong> (ClamAV scanning, sandboxing, CSP, CSRF, SSRF filtering, AES-GCM encryption at rest). Keep backups; keep the .env file private.</li>
+  <li>Third-party models, services and sites (Gemma, Qwen, FLUX, ACE-Step, Chatterbox, Whisper, Kokoro, GitHub, news and market sources...) are governed by their own licences and terms.</li>
+</ul>
+{% endmacro %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto p-6 space-y-5 animate-rise">
+  <div class="card p-6 space-y-4 text-sm leading-relaxed">
+    <h2 class="text-xl font-semibold">Disclaimer &amp; terms of use</h2>
+    {{ terms() }}
+    {% if not accepted %}
+    <form method="post" action="/legal/accept" class="pt-2">{{ csrf_input() }}<button title="Accept the terms and open the app" class="btn btn-primary">I understand and accept</button></form>
+    {% else %}
+    <p class="text-ink-muted">You accepted these terms.</p>
+    {% endif %}
+  </div>
+  <p class="text-[12.5px] text-ink-muted">Visitors can read this page without signing in; the <a title="Results of the latest load tests" class="pub-link" href="/stress">stress-test summary</a> is public too.</p>
+</div>
+{% endblock %}
+
+{% block public_body %}
+<div class="pub-section pb-4 pt-10 sm:pt-14">
+  <div class="mx-auto max-w-3xl">
+    <p class="pub-kicker animate-rise">Legal</p>
+    <h1 class="pub-h1 mt-2 animate-rise [animation-delay:60ms]">Disclaimer &amp; terms of use</h1>
+    <p class="pub-lead mt-3 animate-rise [animation-delay:120ms]">Please read this before you use Elvin Ace. Everyone who signs in confirms it once (version {{ legal_version }}) - until then, nothing can be changed in the app.</p>
+    <article class="card mt-8 space-y-4 p-6 text-sm leading-relaxed animate-rise [animation-delay:180ms] sm:p-8" aria-label="Disclaimer and terms of use">
+      {{ terms() }}
+    </article>
+    <div class="pub-cta mt-6 animate-rise [animation-delay:240ms]">
+      <div class="min-w-0">
+        <h2 class="text-base font-semibold">Ready to start?</h2>
+        <p class="mt-1 text-sm text-ink-muted">Sign in with the account from the server's <code>.env</code> file; you confirm these terms right after.</p>
+      </div>
+      <div class="flex shrink-0 flex-wrap gap-2">
+        <a title="Sign in to this Elvin Ace" class="btn btn-primary" href="/auth/login">Sign in</a>
+        <a title="Results of the latest load tests" class="btn" href="/stress">Stress tests</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "office/_editor.html" %}
+{% block page_id %}office-doc{% endblock %}
+{% block office_css %}<link rel="stylesheet" href="{{ static('js/office/office-canvas.css') }}"><link rel="stylesheet" href="{{ static('js/office/office-doc.css') }}">{% endblock %}
+{% block office_scripts %}
+<script src="{{ static('vendor/chart.umd.min.js') }}" nonce="{{ csp_nonce }}"></script>
+<script type="module" src="{{ static('js/pages/office-doc.js') }}" nonce="{{ csp_nonce }}"></script>
+{% endblock %}

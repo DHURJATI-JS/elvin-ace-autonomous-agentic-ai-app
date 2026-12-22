@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}todos{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto p-4 sm:p-6 space-y-4 animate-fade">
+  <div class="flex flex-wrap items-end gap-3">
+    <div>
+      <h2 class="text-xl font-semibold flex items-center gap-2">{{ icon("checklist", "size-5 text-brand-400") }} To-dos</h2>
+      <p class="text-sm text-ink-muted">Priorities, due dates in plain words ("friday 5pm"), live on every device.</p>
+    </div>
+    <span class="ml-auto pill" id="todos-open" title="Open to-dos">0 open</span>
+  </div>
+
+  <form id="todo-add" class="card p-3 sm:p-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_200px_130px_auto] items-start" autocomplete="off">
+    <input title="What you want to get done" id="todo-title" class="input" maxlength="300" placeholder="What needs doing?" aria-label="To-do" required>
+    <div>
+      <input title="When it is due, in plain words such as “friday 5pm” (optional)" id="todo-due" class="input" maxlength="200" placeholder="due: tomorrow 5pm" aria-label="Due (optional)">
+      <p id="todo-due-hint" class="mt-1 text-[11px] text-ink-faint min-h-4"></p>
+    </div>
+    <select title="How important it is. High ones come first" id="todo-priority" class="input" aria-label="Priority">
+      <option value="1">High</option><option value="2" selected>Normal</option><option value="3">Low</option>
+    </select>
+    <button title="Add this to your list" class="btn btn-primary" type="submit">{{ icon("plus", "size-4") }} Add</button>
+  </form>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <div class="flex gap-1" role="tablist" aria-label="Show">
+      <button title="Show what is still open" class="chip" data-done="false" role="tab" aria-selected="true">Open</button>
+      <button title="Show what is finished" class="chip" data-done="true" role="tab" aria-selected="false">Done</button>
+      <button title="Show open and finished ones" class="chip" data-done="all" role="tab" aria-selected="false">All</button>
+    </div>
+    <select title="Show only to-dos that are due in this time" id="todo-due-filter" class="input input-xs w-auto" aria-label="Due filter">
+      <option value="">any date</option><option value="overdue">overdue</option><option value="today">due today</option>
+      <option value="week">next 7 days</option><option value="none">no date</option>
+    </select>
+    <input title="Search your to-dos" id="todo-search" class="input input-xs w-44" type="search" maxlength="200" placeholder="search" aria-label="Search to-dos">
+    <button title="Delete all finished to-dos (asks first)" id="todo-clear" class="ml-auto btn-ghost btn-xs text-bad" type="button">{{ icon("trash", "size-3.5") }} Clear done</button>
+  </div>
+
+  <div id="todos-list" class="space-y-1.5" role="list"></div>
+
+  <p class="text-[11.5px] text-ink-faint leading-snug" id="todos-disclaimer" role="note">Disclaimer: due dates are parsed from plain language in your device's timezone - check the preview for important deadlines. To-dos the AI adds from a chat can be misread, so check them too. To-dos are encrypted at rest; deleting asks first. Limit: {{ limit_total }} to-dos.</p>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ static('js/pages/todos.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

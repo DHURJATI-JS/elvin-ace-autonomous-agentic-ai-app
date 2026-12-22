@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}integrity{% endblock %}
+{% block page_header %}File check{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto p-4 sm:p-6 space-y-4 animate-rise" id="integrity-app" data-blocked="{{ 'yes' if blocked else 'no' }}">
+  <div class="card p-5 sm:p-6 space-y-4">
+    <div class="flex items-center gap-3">
+      <span class="grid place-items-center size-10 rounded-xl bg-brand-500/15 text-brand-400">{{ icon("shield", "size-5") }}</span>
+      <div>
+        <h2 class="text-lg font-semibold">Workspace file check</h2>
+        <p class="text-sm text-ink-muted">Every start compares the files in Elvin's workspace folder with its database.</p>
+      </div>
+    </div>
+    <div id="integrity-status" class="space-y-3" aria-live="polite"><div class="skeleton h-24"></div></div>
+    <div class="flex flex-wrap gap-2">
+      <button title="Compare the files on disk with the database again" id="recheck" class="btn btn-sm" type="button">{{ icon("scan", "size-4") }} Run the check again</button>
+      <button title="Go through what is missing, moved or changed and choose what happens" id="decide" class="btn btn-primary btn-sm hidden" type="button">Review and decide</button>
+      <a title="Go to the Files page" href="/files" id="to-files" class="btn-ghost btn-sm hidden">Open Files</a>
+    </div>
+    <p class="text-[11.5px] text-ink-faint leading-snug">
+      The check compares paths, sizes, modification times and SHA-256 hashes. “Rearrange” moves files back to the folders recorded in the
+      database; nothing is ever deleted - entries that cannot be repaired go to the recycle bin, and files moved out of the workspace are kept in
+      <span class="font-mono">data/quarantine</span>. New files are virus-scanned (ClamAV) before they are added, which detects known malware only.
+      Keep your own backups of important files.
+    </p>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ static('js/pages/integrity.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

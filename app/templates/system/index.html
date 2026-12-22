@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}system{% endblock %}
+{% block content %}
+<div class="max-w-7xl mx-auto p-4 sm:p-6 space-y-6 animate-rise" id="system-root" data-probe-s="{{ probe_s }}" data-metrics-s="{{ metrics_s }}">
+  <div class="flex flex-wrap items-end gap-3">
+    <div class="min-w-0">
+      <h2 class="text-xl font-semibold flex items-center gap-2">{{ icon("gauge", "size-5 text-brand-400") }} System</h2>
+      <p class="text-sm text-ink-muted">Latency, tasks, skills, models and services - live on every device.</p>
+    </div>
+    <div class="ml-auto flex flex-wrap items-center gap-2">
+      <span class="pill" id="live-state" title="Live metrics over Socket.IO"><span class="pulse-dot" data-state="idle"></span><span id="live-text">connecting…</span></span>
+      <button class="btn btn-sm" id="probe-now" type="button" title="Probe every provider now (GET /models - never wakes a model)">{{ icon("bolt", "size-4") }} Probe now</button>
+      <button title="Read every number on this page again" class="btn btn-sm" id="refresh-all" type="button">{{ icon("clock", "size-4") }} Refresh</button>
+    </div>
+  </div>
+
+  <p class="text-[11.5px] text-ink-faint leading-snug" id="system-disclaimer">Disclaimer: latency comes from short health probes (a request for the model list every {{ probe_s }} s, which never loads or wakes a model) and from real AI calls; it shows how this setup behaved, not a guarantee. Numbers from other computers on your network (the gateway) are only as accurate as their own reports.</p>
+
+  <!-- KPI tiles -->
+  <section class="grid gap-3 grid-cols-2 lg:grid-cols-5" aria-label="Summary">
+    <div class="card p-4"><div class="label">AI queue</div><div class="mt-1 text-2xl font-semibold tabular-nums" id="kpi-queue">–</div><div class="text-xs text-ink-muted" id="kpi-queue-sub">workers · send slots</div></div>
+    <div class="card p-4"><div class="label">GPU owner</div><div class="mt-1 text-lg font-semibold leading-snug break-words" id="kpi-gpu">–</div><div class="text-xs text-ink-muted" id="kpi-gpu-sub">gateway hand-over</div></div>
+    <div class="card p-4"><div class="label">Devices online</div><div class="mt-1 text-2xl font-semibold tabular-nums" id="kpi-devices">–</div><div class="text-xs text-ink-muted" id="kpi-devices-sub">browsers · agents</div></div>
+    <div class="card p-4"><div class="label">Skills</div><div class="mt-1 text-2xl font-semibold tabular-nums" id="kpi-skills">–</div><div class="text-xs text-ink-muted" id="kpi-skills-sub">loaded · unloaded · invalid</div></div>
+    <div class="card p-4 col-span-2 lg:col-span-1"><div class="label">This computer</div><div class="mt-1 text-lg font-semibold tabular-nums" id="kpi-host">–</div><div class="text-xs text-ink-muted" id="kpi-host-sub">uptime</div></div>
+  </section>
+
+  <!-- Ask about this PC + self-healing -->
+  <section class="card p-4 space-y-3" aria-labelledby="ask-title">
+    <div class="flex flex-wrap items-center gap-2"><h3 id="ask-title" class="font-semibold mr-auto">Ask about this PC</h3><span class="badge" id="heal-badge">self-healing…</span></div>
+    <p class="text-sm text-ink-muted">Measured right now on the computer Elvin runs on, without an AI model. Elvin repairs its own connections by itself and asks you before it touches anything else.</p>
+    <div class="flex flex-wrap gap-2" id="ask-chips">
+      <button title="Find out what uses the processor, memory and graphics card" class="btn btn-sm" type="button" data-ask="why is it busy?">Why is it busy?</button>
+      <button title="See which programs hold the graphics card's memory" class="btn btn-sm" type="button" data-ask="who is using the gpu?">Who is using the GPU?</button>
+      <button title="Count your browsers and paired computers" class="btn btn-sm" type="button" data-ask="how many devices?">How many devices?</button>
+      <button title="Test database, Redis, AI models and the internet connection" class="btn btn-sm" type="button" data-ask="check the connections">Check the connections</button>
+      <button class="btn btn-sm" type="button" data-ask="troubleshoot" title="Checks everything, tries again and repairs Elvin's own parts">Troubleshoot</button>
+    </div>
+    <form class="flex gap-2" id="ask-form"><input title="Ask in plain words, e.g. “is the disk full?”" class="input" id="ask-input" name="question" maxlength="300" autocomplete="off" placeholder="Ask about this PC…" aria-label="Question about this PC"><button title="Answer from measurements taken right now, without an AI model" class="btn btn-primary" type="submit">Ask</button></form>
+    <div class="hidden rounded-xl bg-surface-2/60 p-3 space-y-3" id="ask-output" role="status" aria-live="polite"></div>
+    <div><div class="label mb-1">Self-healing</div><ul class="divide-y divide-line text-sm" id="heal-list"></ul></div>
+  </section>
+
+  <!-- Gemma source -->
+  <section class="card p-4 flex flex-wrap items-center gap-4" aria-labelledby="gemma-title">
+    <div class="min-w-0 flex-1 basis-64">
+      <h3 id="gemma-title" class="font-semibold">Gemma source</h3>
+      <p class="text-sm text-ink-muted">Auto uses the gateway Gemma first and the Docker Gemma as fallback. Docker only skips the gateway (e.g. while its computers are busy). Pictures always need the gateway.</p>
+    </div>
+    <div class="inline-flex shrink-0 whitespace-nowrap rounded-xl border border-line bg-surface-2/60 p-1" role="radiogroup" aria-label="Gemma source" id="gemma-switch">
+      <button title="Use the gateway's Gemma and fall back to Docker when it does not answer" type="button" role="radio" class="seg h-8 px-3 rounded-lg text-sm text-ink-muted transition hover:text-ink aria-checked:bg-brand-500 aria-checked:text-white aria-checked:shadow" data-source="auto" aria-checked="false">Auto (gateway first)</button>
+      <button title="Always use the Gemma in Docker, e.g. while the gateway's computer is busy" type="button" role="radio" class="seg h-8 px-3 rounded-lg text-sm text-ink-muted transition hover:text-ink aria-checked:bg-brand-500 aria-checked:text-white aria-checked:shadow" data-source="docker" aria-checked="false">Docker only</button>
+    </div>
+  </section>
+
+  <!-- Latency -->
+  <section class="card p-4 space-y-4" aria-labelledby="lat-title">
+    <div class="flex flex-wrap items-center gap-2">
+      <h3 id="lat-title" class="font-semibold mr-auto">Latency per AI provider</h3>
+      <label class="text-xs text-ink-muted flex items-center gap-1.5">Calls
+        <select title="Which calls the numbers come from" id="lat-kind" class="input input-xs w-auto" aria-label="Which calls">
+          <option value="chat">real AI calls</option><option value="probe">health probes</option><option value="api">API (/v1)</option><option value="all">all</option>
+        </select></label>
+      <label class="text-xs text-ink-muted flex items-center gap-1.5">Range
+        <select title="The time span the numbers cover" id="lat-hours" class="input input-xs w-auto" aria-label="Time range">
+          <option value="1">1 hour</option><option value="6">6 hours</option><option value="24" selected>24 hours</option><option value="168">7 days</option>
+        </select></label>
+      <label class="text-xs text-ink-muted flex items-center gap-1.5">Show
+        <select title="p50: half of the calls were faster. p95: 95 of 100 were faster" id="lat-metric" class="input input-xs w-auto" aria-label="Percentile">
+          <option value="p50">p50 (median)</option><option value="p95">p95</option>
+        </select></label>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="data-table w-full text-sm" id="provider-table">
+        <thead class="text-left text-xs text-ink-faint">
+          <tr><th title="The AI model and where it runs" class="py-1.5 pr-3 font-medium">Provider</th><th title="Does it answer right now? “retry” counts down to the next try" class="py-1.5 pr-3 font-medium">Live</th><th title="How long the last health check took, and when it ran" class="py-1.5 pr-3 font-medium text-right">Last probe</th><th title="Half of the calls were answered faster than this" class="py-1.5 pr-3 font-medium text-right">p50</th><th title="95 of 100 calls were answered faster than this" class="py-1.5 pr-3 font-medium text-right">p95</th><th title="The share of calls that worked" class="py-1.5 pr-3 font-medium text-right">Success</th><th title="How many calls were made" class="py-1.5 pr-3 font-medium text-right">Calls</th><th title="Tokens are pieces of words: how many were read and written" class="py-1.5 pr-3 font-medium text-right">Tokens in / out</th><th title="The latest error of this model" class="py-1.5 font-medium">Last problem</th></tr>
+        </thead>
+        <tbody id="provider-rows" class="divide-y divide-line"></tbody>
+      </table>
+    </div>
+    <div class="grid gap-4 lg:grid-cols-2">
+      <figure class="min-w-0"><figcaption class="text-xs text-ink-muted mb-1" id="lat-chart-title">Latency over time (ms)</figcaption><div class="relative h-60"><canvas id="lat-chart" role="img" aria-label="Latency over time per provider"></canvas></div></figure>
+      <figure class="min-w-0"><figcaption class="text-xs text-ink-muted mb-1">Calls per interval (success rate in the tooltip)</figcaption><div class="relative h-60"><canvas id="calls-chart" role="img" aria-label="Calls per interval per provider"></canvas></div></figure>
+    </div>
+    <p class="text-xs text-ink-faint" id="lat-note"></p>
+  </section>
+
+  <div class="grid gap-6 xl:grid-cols-2">
+    <!-- Gateway -->
+    <section class="card p-4 space-y-3" aria-labelledby="gw-title">
+      <div class="flex items-center gap-2"><h3 id="gw-title" class="font-semibold mr-auto">LLM gateway</h3><span class="badge" id="gw-badge">checking…</span></div>
+      <div class="grid grid-cols-3 gap-3 text-center">
+        <div class="rounded-xl bg-surface-2/60 p-3"><div class="label">PCs online</div><div class="text-xl font-semibold tabular-nums" id="gw-pcs">–</div></div>
+        <div class="rounded-xl bg-surface-2/60 p-3"><div class="label">Busy slots</div><div class="text-xl font-semibold tabular-nums" id="gw-slots">–</div></div>
+        <div class="rounded-xl bg-surface-2/60 p-3"><div class="label">GPU hand-over</div><div class="text-sm font-semibold mt-1.5" id="gw-handover">–</div></div>
+      </div>
+      <ul id="gw-backends" class="divide-y divide-line text-sm"></ul>
+    </section>
+
+    <!-- Services -->
+    <section class="card p-4 space-y-3" aria-labelledby="svc-title">
+      <div class="flex items-center gap-2"><h3 id="svc-title" class="font-semibold mr-auto">Services</h3><button title="Test every service again" class="btn-ghost btn-xs" id="svc-refresh" type="button">re-check</button></div>
+      <ul id="svc-list" class="divide-y divide-line text-sm"></ul>
+      <div>
+        <div class="label mb-1.5" id="disk-title">Disk usage of data/</div>
+        <div id="disk-list" class="space-y-1.5 text-xs"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Tasks -->
+  <section class="card p-4 space-y-3" aria-labelledby="tasks-title">
+    <div class="flex flex-wrap items-center gap-2">
+      <h3 id="tasks-title" class="font-semibold mr-auto">Tasks</h3>
+      <span class="text-xs text-ink-muted tabular-nums" id="tasks-stats"></span>
+      <div class="inline-flex rounded-lg border border-line p-0.5" role="tablist" aria-label="Job filter" id="job-filter">
+        <button title="Show tasks that wait or run" type="button" role="tab" class="seg h-7 px-2.5 rounded-md text-xs text-ink-muted transition hover:text-ink aria-selected:bg-brand-500/15 aria-selected:text-ink aria-selected:font-medium" data-status="queued,running,waiting" aria-selected="true">Active</button>
+        <button title="Show all tasks, the newest first" type="button" role="tab" class="seg h-7 px-2.5 rounded-md text-xs text-ink-muted transition hover:text-ink aria-selected:bg-brand-500/15 aria-selected:text-ink aria-selected:font-medium" data-status="" aria-selected="false">All</button>
+        <button title="Show tasks that failed" type="button" role="tab" class="seg h-7 px-2.5 rounded-md text-xs text-ink-muted transition hover:text-ink aria-selected:bg-brand-500/15 aria-selected:text-ink aria-selected:font-medium" data-status="failed,dead" aria-selected="false">Failed</button>
+      </div>
+    </div>
+    <div id="job-list" class="divide-y divide-line"></div>
+  </section>
+
+  <div class="grid gap-6 xl:grid-cols-2">
+    <!-- Models -->
+    <section class="card p-4 space-y-3" aria-labelledby="models-title">
+      <div class="flex items-center gap-2"><h3 id="models-title" class="font-semibold mr-auto">Models &amp; runtimes</h3><button title="Read the state of the model programs again" class="btn-ghost btn-xs" id="models-refresh" type="button">refresh</button></div>
+      <ul id="runtime-list" class="divide-y divide-line text-sm"></ul>
+      <div>
+        <div class="label mb-1">Docker Model Runner - <code>docker model ps</code></div>
+        <ul id="dmr-list" class="text-xs space-y-1"></ul>
+      </div>
+      <div>
+        <div class="label mb-1">GPU</div>
+        <ul id="gpu-list" class="text-xs space-y-1"></ul>
+      </div>
+      <details class="text-xs"><summary title="Show when models were loaded and unloaded" class="cursor-pointer text-ink-muted">Recent load / unload events</summary><ul id="model-events" class="mt-2 space-y-0.5 font-mono"></ul></details>
+    </section>
+
+    <!-- Skills -->
+    <section class="card p-4 space-y-3" aria-labelledby="skills-title">
+      <div class="flex flex-wrap items-center gap-2">
+        <h3 id="skills-title" class="font-semibold mr-auto">Skills</h3>
+        <select title="Show only skills in this state" id="skill-status" class="input input-xs w-auto" aria-label="Skill status">
+          <option value="">all</option><option value="loaded">loaded</option><option value="unloaded">unloaded</option><option value="invalid">invalid / tampered</option><option value="pending">pending approval</option>
+        </select>
+      </div>
+      <div class="grid grid-cols-4 gap-2 text-center" id="skill-counts"></div>
+      <div id="skill-list" class="divide-y divide-line max-h-80 overflow-y-auto scrollbar-thin"></div>
+    </section>
+  </div>
+
+  <div class="grid gap-6 xl:grid-cols-2">
+    <!-- Devices -->
+    <section class="card p-4 space-y-3" aria-labelledby="dev-title">
+      <h3 id="dev-title" class="font-semibold">Devices online</h3>
+      <div><div class="label mb-1">Browsers</div><ul id="browser-list" class="divide-y divide-line text-sm"></ul></div>
+      <div><div class="label mb-1">Device agents &amp; extension</div><ul id="agent-list" class="divide-y divide-line text-sm"></ul></div>
+    </section>
+    <!-- Activity -->
+    <section class="card p-4 space-y-2" aria-labelledby="act-title">
+      <div class="flex items-center"><h3 id="act-title" class="font-semibold mr-auto">Live activity</h3><span class="text-[11px] text-ink-faint">same feed as the terminal</span><button id="activity-older" class="btn-ghost btn-xs ml-2 hidden" type="button" title="Show the lines before the first one below">Older lines</button></div>
+      <div id="activity" class="rounded-xl bg-[#06070b] text-[#c9d1e6] font-mono text-[11.5px] p-3 h-72 overflow-y-auto scrollbar-thin space-y-0.5" role="log" aria-live="polite"></div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ static('vendor/chart.umd.min.js') }}" nonce="{{ csp_nonce }}"></script>
+<script type="module" src="{{ static('js/pages/system.js') }}" nonce="{{ csp_nonce }}"></script>
+{% endblock %}

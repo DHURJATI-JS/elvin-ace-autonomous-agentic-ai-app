@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}mail{% endblock %}
+{# phones: the page scrolls (folders, list, message, notice); from md up the three panes scroll on their own #}
+{% block main_class %}md:overflow-hidden{% endblock %}
+{% block content %}
+{% set folder_meta = {
+  "inbox": ("Inbox", "mail"), "quarantine": ("Quarantine", "shield"), "spam": ("Spam", "x"),
+  "blocked": ("Blocked", "lock"), "drafts": ("Drafts", "edit"), "outbox": ("Outbox", "upload"),
+  "sent": ("Sent", "send"), "trash": ("Trash", "trash")} %}
+<div id="mail-app" class="min-h-full md:h-full flex flex-col md:min-h-0" data-tones="{{ tones | join(',') }}" data-classes="{{ classes | join(',') }}"
+     data-smtp="{{ 'on' if status.smtp.configured else 'off' }}" data-imap="{{ 'on' if status.imap.configured else 'off' }}"
+     data-per-hour="{{ limits.emails_per_hour }}" data-blocks-per-day="{{ limits.blocks_per_day }}">
+  <div class="px-4 pt-3 space-y-2" id="mail-banners">
+    {% if not status.smtp.configured or not status.imap.configured %}
+    <details class="alert alert-info" id="mail-config">
+      <summary title="Show which settings connect your mail account" class="cursor-pointer font-medium">
+        {% if not status.smtp.configured and not status.imap.configured %}E-mail is not connected yet - drafts and the outbox still work.
+        {% elif not status.smtp.configured %}Sending (SMTP) is not configured - drafts stay in the outbox until it is.
+        {% else %}Receiving (IMAP) is not configured - the inbox is not checked automatically.{% endif %}
+        <span class="text-ink-muted font-normal">How to connect</span>
+      </summary>
+      <div class="mt-2 grid gap-3 md:grid-cols-2 text-xs">
+        {% if not status.smtp.configured %}
+        <div><div class="font-medium mb-1">Sending - add to <code>.env</code> and restart:</div>
+          <pre class="rounded-lg bg-surface-2 p-2 overflow-x-auto">{{ status.env_help.smtp | join('\n') }}</pre></div>
+        {% endif %}
+        {% if not status.imap.configured %}
+        <div><div class="font-medium mb-1">Receiving - add to <code>.env</code> and restart:</div>
+          <pre class="rounded-lg bg-surface-2 p-2 overflow-x-auto">{{ status.env_help.imap | join('\n') }}</pre></div>
+        {% endif %}
+        <p class="md:col-span-2 text-ink-muted">Use an app password from your mail provider (Gmail, Outlook, Fastmail…) rather than your main password. Port 465 uses TLS, 587 uses STARTTLS.</p>
+      </div>
+    </details>
+    {% endif %}
+    <div id="wellbeing-banner" class="alert alert-info hidden" role="status"></div>
+  </div>
+
+  <div class="flex-1 md:min-h-0 flex flex-col md:flex-row">
+    <aside class="md:w-44 xl:w-56 shrink-0 md:border-r border-line p-3 space-y-3 overflow-y-auto scrollbar-thin" aria-label="Mail folders">
+      <button title="Write a new e-mail. It is sent only after you approve it" id="mail-compose" class="btn btn-primary w-full" type="button">{{ icon("edit", "size-4") }} Compose</button>
+      <nav class="flex md:flex-col gap-1 overflow-x-auto md:overflow-visible" id="mail-folders">
+        {% for f in folders %}{% set meta = folder_meta.get(f, (f|title, "mail")) %}
+        <button title="{{ {'inbox': 'Messages you received', 'quarantine': 'Messages held back as dangerous or hurtful. You decide what happens', 'spam': 'Messages sorted out as spam', 'blocked': 'Messages from people you blocked', 'drafts': 'Messages you have not sent yet', 'outbox': 'Messages that wait to be sent', 'sent': 'Messages you sent', 'trash': 'Deleted messages'}.get(f, meta[0]) }}" class="nav-link whitespace-nowrap" type="button" data-folder="{{ f }}">{{ icon(meta[1], "size-4 shrink-0") }}<span class="truncate">{{ meta[0] }}</span><span class="ml-auto text-[11px] tabular-nums text-ink-muted" data-folder-count="{{ f }}"></span></button>
+        {% endfor %}
+      </nav>
+      <div class="border-t border-line pt-3 flex flex-wrap gap-1 md:block md:space-y-1">
+        <button title="What the guard found in WhatsApp and Telegram chats" class="nav-link md:w-full" type="button" data-view="social">{{ icon("devices", "size-4") }}<span>Social guard</span></button>
+        <button title="Everyone you blocked, and how to unblock them" class="nav-link md:w-full" type="button" data-view="blocks">{{ icon("lock", "size-4") }}<span>Blocked people</span><span class="ml-auto text-[11px] tabular-nums text-ink-faint" id="blocks-count"></span></button>
+        <button title="Show Elvin a new trick, so the guard recognises it" class="nav-link md:w-full" type="button" data-view="teach">{{ icon("sparkles", "size-4") }}<span>Teach Elvin</span></button>
+        <button class="nav-link md:w-full" type="button" id="mail-poll" {% if not status.imap.configured %}disabled title="Configure IMAP in .env first"{% endif %}>{{ icon("download", "size-4") }}<span>Check mail now</span></button>
+        <button title="Let the guard look at your recent messages again" class="nav-link md:w-full" type="button" id="mail-rescan">{{ icon("scan", "size-4") }}<span>Re-check recent mail</span></button>
+      </div>
+    </aside>
+
+    {# narrower list next to the sidebar (lg) and on tablets: the message needs room to be read #}
+    <section class="md:w-64 xl:w-80 2xl:w-[390px] shrink-0 md:border-r border-line flex flex-col min-h-0 max-h-[65dvh] md:max-h-none max-md:border-b" aria-label="Messages">
+      <div class="p-3 space-y-2 border-b border-line">
+        <div class="flex items-center gap-2">
+          <h3 class="font-semibold" id="folder-title">Inbox</h3>
+          <button id="quarantine-cleanup" class="btn-ghost btn-xs ml-auto hidden" type="button" title="One approval to block the senders and delete these messages">{{ icon("shield", "size-3.5") }} Clean up…</button>
+        </div>
+        <div class="relative">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint">{{ icon("search", "size-4") }}</span>
+          <input title="Search in subject, sender and text" id="mail-search" class="input pl-9 h-9" type="search" maxlength="200" placeholder="Search subject, sender, text" aria-label="Search mail">
+        </div>
+        <div class="flex items-center gap-2">
+          <select title="Show only messages the guard put in one class" id="mail-class" class="input input-xs flex-1" aria-label="Classification filter">
+            <option value="">all kinds</option>
+            {% for c in classes %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+          </select>
+          <button title="Show only messages you have not read" class="chip" id="mail-unread" type="button" aria-pressed="false">unread</button>
+        </div>
+      </div>
+      <div id="mail-list" class="flex-1 overflow-y-auto p-2 space-y-1 scrollbar-thin" role="list"></div>
+    </section>
+
+    <section id="mail-pane" class="flex-1 min-w-0 scroll-mt-2 md:min-h-0 md:overflow-y-auto p-4 sm:p-6 scrollbar-thin" aria-live="polite">
+      <div class="empty h-full">
+        {{ icon("mail", "size-10 text-ink-faint") }}
+        <p>Select a message, or compose a new one.</p>
+      </div>
+    </section>
+  </div>
+
+  <p class="px-4 py-2 border-t border-line text-[11.5px] text-ink-faint leading-snug">Detection (urgent, spam, scam, phishing, manipulation, promotions) is heuristic and can be wrong - judge for yourself before acting. Nothing is sent, blocked or deleted without your approval (unless you switch on automatic blocking of obvious spam, which never deletes); at most {{ limits.emails_per_hour }} e-mails per hour and {{ limits.blocks_per_day }} blocks per day. Hidden messages stay in Quarantine until you decide. Links are shown as text so you can see where they really go.</p>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ static('js/pages/mail.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

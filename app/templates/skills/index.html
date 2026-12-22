@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}skills{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-5" id="skills-page" data-max-kb="{{ max_kb }}" data-max-custom="{{ max_custom }}" data-max-zip-mb="{{ max_zip_mb }}">
+  <div class="flex flex-wrap items-start gap-3 animate-rise">
+    <div class="min-w-0">
+      <h2 class="text-xl font-semibold flex items-center gap-2">{{ icon("puzzle", "size-5 text-brand-400") }} Skills</h2>
+      <p class="text-sm text-ink-muted max-w-2xl">Modular procedures the AI loads and unloads at runtime. Each skill is a Markdown file with a strict JSON manifest (schema {{ schema_version }}); its SHA-256 checksum is stored and it only loads while the file matches and passes every integrity check. Every skill comes with a README; upload one without it and the app writes it. A second skill of the same kind is refused.</p>
+    </div>
+    <div class="ml-auto flex flex-wrap gap-2">
+      <a class="btn btn-sm" id="open-curation" href="/help/skill-curation" title="How to write, document, test and share a skill - for people and for coding agents such as Codex and Claude Code">{{ icon("doc", "size-4") }} Curation guide</a>
+      <button class="btn btn-sm" id="open-authoring" type="button" title="The skill file format in detail, with the full JSON schema">{{ icon("doc", "size-4") }} Authoring guide</button>
+      <button class="btn btn-sm" id="open-tools" type="button" title="Every tool a skill can use, with its arguments and whether it asks for approval">{{ icon("bolt", "size-4") }} Tool catalogue</button>
+      <label class="btn btn-sm cursor-pointer" id="upload-folder-label" title="Upload the folder of an exported skill: the skill file, its README.md and skill.json are read, other files are ignored">
+        {{ icon("folder", "size-4") }} Upload folder
+        <input title="Choose the folder of a skill package" type="file" id="skill-folder" class="hidden" webkitdirectory multiple>
+      </label>
+      <label class="btn btn-primary btn-sm cursor-pointer" id="upload-label" title="Upload a skill: its .md file (max {{ max_kb }} KB), if you like together with its README.md (max {{ max_readme_kb }} KB), or the .zip of an exported skill">
+        {{ icon("upload", "size-4") }} Upload skill
+        <input title="Choose a skill file (.md) or package (.zip)" type="file" id="skill-file" accept=".md,.zip,.json,text/markdown" class="hidden" multiple>
+      </label>
+    </div>
+  </div>
+
+  <div id="skill-stats" class="flex flex-wrap gap-2" aria-label="Skill status counts"></div>
+
+  <section id="untrusted-section" class="card p-4 space-y-3 hidden animate-fade" aria-labelledby="untrusted-title">
+    <div class="flex items-center gap-2">
+      {{ icon("shield", "size-5 text-warn") }}
+      <h3 id="untrusted-title" class="font-semibold">Unregistered files in skills/custom</h3>
+      <span class="badge badge-warn">untrusted · never loaded</span>
+    </div>
+    <p class="text-xs text-ink-muted">These files were placed in the folder outside the app. They stay untrusted until you run “Verify &amp; import”: virus scan, every integrity check and dry-run tests.</p>
+    <div id="untrusted-list" class="divide-y divide-line"></div>
+  </section>
+
+  <section class="space-y-3" aria-labelledby="installed-title">
+    <div class="flex flex-wrap items-center gap-2">
+      <h3 id="installed-title" class="font-semibold mr-2">Installed skills</h3>
+      <div class="relative">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint">{{ icon("search", "size-4") }}</span>
+        <input id="skill-search" class="input pl-9 h-9 w-56" placeholder="Search skills" aria-label="Search skills" maxlength="80">
+      </div>
+      <select id="skill-status" class="input h-9 w-auto" aria-label="Status">
+        <option value="">All statuses</option>
+        <option value="loaded">Loaded</option>
+        <option value="unloaded">Unloaded</option>
+        <option value="invalid">Invalid</option>
+        <option value="tampered">Tampered</option>
+      </select>
+      <select id="skill-kind" class="input h-9 w-auto" aria-label="Kind">
+        <option value="">Built-in + custom</option>
+        <option value="builtin">Built-in</option>
+        <option value="custom">Custom</option>
+      </select>
+    </div>
+    <div id="skills-list" class="grid gap-3 md:grid-cols-2"></div>
+  </section>
+
+  <section class="space-y-3" aria-labelledby="patterns-title">
+    <div class="flex items-center gap-2">
+      {{ icon("sparkles", "size-5 text-brand-400") }}
+      <h3 id="patterns-title" class="font-semibold">Suggestions from repeated tasks</h3>
+    </div>
+    <p class="text-xs text-ink-muted">Requests you make again and again (similarity ≥ 0.88) are counted. After 3 times and one successful run, Elvin Ace offers to turn the task into a skill - drafted, scanned, integrity-checked and dry-run tested before you approve it.</p>
+    <div id="patterns-list" class="space-y-2"></div>
+  </section>
+
+  <div class="alert alert-warn text-xs leading-relaxed" role="note">
+    <strong>Disclaimer:</strong> skills automate real actions with your tools and accounts. Only skills validated by this app (uploaded here or created by the AI and approved by you) can load; risky steps such as sending, deleting, posting, pushing or power actions still ask for your approval every time. Checks reduce risk but cannot guarantee that a skill does what its text claims - review custom skills before installing them.
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ static('js/pages/skills.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

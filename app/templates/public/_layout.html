@@ -1,0 +1,54 @@
+{#
+  public/_layout.html - chrome of the public pages (no login needed): the sign-in showcase (auth/login.html), the
+  disclaimer (legal.html) and the stress-test summary (public/stress.html).
+
+  Visitors get a header (logo, section links, Legal, Stress tests, theme button), the page (block public_body) and
+  a footer with the short disclaimer. Signed-in users see the same pages inside the normal app shell (block
+  content). A child sets {% set pub_page = "login" | "legal" | "stress" %} to mark its link; pending_gate (a
+  signed-in user still in front of an access gate, shown the public layout) swaps "Sign in" for "Open the app".
+  For visitors the document itself scrolls (body.pub-page in tailwind.css), not <main> as in the app shell.
+#}
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "public/_macros.html" import brand, short_disclaimer %}
+{% block head %}<meta name="description" content="Elvin Ace: a local-first agentic AI workspace that plans and completes multi-step work across all your devices - on your own hardware.">{% endblock %}
+{% block body_class %}{% if not current_user %}pub-page{% endif %}{% endblock %}
+{% block anon_content %}
+{% set home = "" if pub_page == "login" else "/auth/login" %}
+<a title="Jump over the menu to the page's content" href="#pub-content" class="pub-skip">Skip to content</a>
+<header class="pub-header">
+  <div class="pub-section flex h-16 items-center gap-2">
+    {{ brand("#pub-content" if pub_page == "login" else "/auth/login") }}
+    <nav class="ml-auto flex items-center gap-0.5" aria-label="Site">
+      <a title="What Elvin Ace can do" class="pub-nav-link hidden lg:inline-flex" href="{{ home }}#features">Features</a>
+      <a title="How the parts work together" class="pub-nav-link hidden lg:inline-flex" href="{{ home }}#how">How it works</a>
+      <a title="Disclaimer and terms of use" class="pub-nav-link hidden sm:inline-flex" href="/legal"{% if pub_page == "legal" %} aria-current="page"{% endif %}>Legal</a>
+      <a title="Results of the latest load tests" class="pub-nav-link hidden sm:inline-flex" href="/stress"{% if pub_page == "stress" %} aria-current="page"{% endif %}>Stress tests</a>
+    </nav>
+    <button id="pub-theme" class="btn-icon group relative" type="button" aria-label="Switch theme" title="Switch theme">
+      <span class="dark:hidden">{{ icon("moon", "size-5") }}</span><span class="hidden dark:inline">{{ icon("sun", "size-5") }}</span>
+      <span class="pub-theme-auto" aria-hidden="true">A</span>
+    </button>
+    {% if pending_gate %}<a title="Go to your chats" class="btn btn-primary btn-sm" href="/">Open the app</a>{# signed in, a gate (legal notice / integrity) still waits: "/" leads there #}
+    {% elif pub_page != "login" %}<a title="Sign in to this Elvin Ace" class="btn btn-primary btn-sm" href="/auth/login">Sign in</a>{% endif %}
+  </div>
+</header>
+<div id="pub-content" tabindex="-1" class="outline-none">
+{% block public_body %}{% endblock %}
+</div>
+<footer class="pub-footer">
+  <div class="pub-section grid gap-6 py-10 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:items-start">
+    <div class="space-y-3">
+      {{ brand("/auth/login") }}
+      {{ short_disclaimer(link=pub_page != "legal", cls="max-w-xl") }}
+    </div>
+    <nav class="flex flex-wrap gap-x-6 gap-y-2 text-sm md:justify-end" aria-label="Footer">
+      <a title="What you agree to when you use Elvin Ace" class="pub-footer-link" href="/legal">Disclaimer &amp; terms</a>
+      <a title="Results of the latest load tests" class="pub-footer-link" href="/stress">Stress tests</a>
+      <a title="Sign in to this Elvin Ace" class="pub-footer-link" href="/auth/login">Sign in</a>
+    </nav>
+    <p class="text-xs text-ink-muted md:col-span-2">Local-first: this page and everything on it is served by your own Elvin Ace - no CDN, no trackers, no third-party fonts. MIT licence; the models keep their own licences.</p>
+  </div>
+</footer>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ static('js/pages/login.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

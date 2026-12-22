@@ -1,0 +1,2 @@
+/* Elvin Ace - extra styles that are not utility classes (print etc.). */
+@media print { .sidebar, .topbar, .terminal, .toasts { display: none !important; } }

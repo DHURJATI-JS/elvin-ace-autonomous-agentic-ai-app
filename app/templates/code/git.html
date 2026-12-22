@@ -1,0 +1,72 @@
+{% extends "code/_base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block code_actions %}<a title="Your repositories and the GitHub connection" href="/code/github" class="btn btn-sm">{{ icon("globe", "size-4") }} Your GitHub</a>{% endblock %}
+{% block code_content %}
+<div id="git-root" class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]" data-token="{{ 'yes' if token_configured else 'no' }}" data-git="{{ 'yes' if git_available else 'no' }}">
+  <section class="space-y-4 min-w-0">
+    {% if not token_configured %}
+    <div class="alert alert-warn space-y-1">
+      <div class="font-medium">GitHub is not connected</div>
+      <p class="text-[13px] text-ink-muted"><a title="Connect a GitHub access token, so projects can be pushed" href="/code/github" class="text-brand-400 underline underline-offset-2">Connect GitHub</a> with a fine-grained personal access token (<em>Contents: read &amp; write</em> and, to create repositories, <em>Administration: read &amp; write</em>) - it is stored encrypted and never shown again - or add <code>GITHUB_TOKEN=…</code> to <code>.env</code>. The token is only passed to the single git or HTTPS call that needs it.</p>
+    </div>
+    {% endif %}
+    {% if not git_available %}
+    <div class="alert alert-error">Git is not installed on this computer - pushing is unavailable.</div>
+    {% endif %}
+
+    <div class="card p-4 space-y-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <h3 class="font-semibold flex items-center gap-2">{{ icon("upload", "size-4") }} Push this project to GitHub</h3>
+        <span class="badge badge-warn ml-auto">asks for your approval</span>
+      </div>
+      <form id="push-form" class="grid gap-3 sm:grid-cols-2" autocomplete="off">
+        <label class="sm:col-span-2 block">
+          <span class="label">Repository</span>
+          <input title="The repository on GitHub: a name for your own account, or owner/name" class="input mt-1" name="repo" required maxlength="200" placeholder="my-project  or  owner/my-project" aria-label="Repository">
+        </label>
+        <label class="block">
+          <span class="label">Branch</span>
+          <input title="The branch to push to, usually main" class="input mt-1" name="branch" value="main" maxlength="100" aria-label="Branch">
+        </label>
+        <label class="block">
+          <span class="label">Commit message</span>
+          <input title="The text that describes this commit" class="input mt-1" name="message" maxlength="500" placeholder="Update from Elvin Ace" aria-label="Commit message">
+        </label>
+        <label class="flex items-center gap-2 text-sm text-ink-muted"><input title="Create the repository on GitHub when it is not there yet" type="checkbox" name="create" class="size-4 accent-brand-500" checked> Create the repository if it does not exist</label>
+        <label class="flex items-center gap-2 text-sm text-ink-muted"><input title="New repositories are visible only to you and people you invite" type="checkbox" name="private" class="size-4 accent-brand-500" checked> Private (new repositories)</label>
+        <div class="sm:col-span-2 flex flex-wrap items-center gap-3">
+          <button title="Scan for secrets and show you the exact plan. Nothing is pushed before you approve it" class="btn btn-primary" type="submit" id="push-btn" {{ 'disabled' if not (token_configured and git_available) else '' }}>{{ icon("upload", "size-4") }} Prepare push</button>
+          <span class="text-xs text-ink-faint">Secret scan, a safe <code>.gitignore</code> and your GitHub no-reply e-mail come first - then you approve the exact plan in the permission dialog.</span>
+        </div>
+      </form>
+      <div id="push-result" class="hidden" role="status"></div>
+    </div>
+
+    <div class="card p-4 space-y-3">
+      <div class="flex items-center gap-2">
+        <h3 class="font-semibold flex items-center gap-2">{{ icon("terminal", "size-4") }} Local repository</h3>
+        <button title="Read the state of the local repository again" id="git-refresh" class="btn-ghost btn-xs ml-auto" type="button">Refresh</button>
+      </div>
+      <div id="git-status" class="text-sm space-y-3"><div class="skeleton h-16"></div></div>
+    </div>
+  </section>
+
+  <aside class="space-y-4 min-w-0">
+    <div class="card p-4 space-y-3">
+      <h3 class="font-semibold flex items-center gap-2">{{ icon("plus", "size-4") }} Create an empty repository</h3>
+      <form id="create-form" class="space-y-3" autocomplete="off">
+        <label class="block"><span class="label">Name</span><input title="The name of the new repository" class="input mt-1" name="name" required maxlength="100" pattern="[A-Za-z0-9._\-]+" aria-label="Repository name"></label>
+        <label class="block"><span class="label">Description</span><input title="A short description, shown on the repository's page" class="input mt-1" name="description" maxlength="350" aria-label="Description"></label>
+        <label class="flex items-center gap-2 text-sm text-ink-muted"><input title="Only you and people you invite can see the new repository" type="checkbox" name="private" class="size-4 accent-brand-500" checked> Private</label>
+        <button title="Create an empty repository on GitHub, after you approve it" class="btn w-full" type="submit" id="create-btn" {{ 'disabled' if not token_configured else '' }}>Create (asks for approval)</button>
+      </form>
+    </div>
+    <div class="card p-4 space-y-2">
+      <h3 class="font-semibold flex items-center gap-2">{{ icon("clock", "size-4") }} Pushed from this project</h3>
+      <div id="push-history" class="space-y-1"></div>
+    </div>
+    <div class="alert alert-info text-[12.5px] leading-snug">{{ icon("shield", "size-4 inline -mt-0.5") }} {{ github_disclaimer }}</div>
+  </aside>
+</div>
+{% endblock %}
+{% block code_scripts %}<script type="module" src="{{ static('js/pages/code-git.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

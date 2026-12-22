@@ -1,0 +1,16 @@
+{#
+  Slideshow for presentations (/office/slides/{id}/present) and presentation / paged reading mode for documents
+  (/office/doc/{id}/present). data-kind on #office-page tells which; the page module builds everything.
+#}
+{% extends "office/_editor.html" %}
+{% block page_id %}office-present{% endblock %}
+{% block office_css %}<link rel="stylesheet" href="{{ static('js/office/office-canvas.css') }}"><link rel="stylesheet" href="{{ static('js/office/office-present.css') }}">{% endblock %}
+{% block office_body %}
+<div class="pr-root pr-loading" aria-busy="true">
+  <div class="pr-start"><div class="pr-start-card"><div class="pr-start-kicker">{{ 'Slideshow' if kind == 'slides' else 'Document presentation' }}</div><h1 class="pr-start-title">{{ title }}</h1><p class="pr-start-sub">Loading…</p></div></div>
+</div>
+{% endblock %}
+{% block office_scripts %}
+<script src="{{ static('vendor/chart.umd.min.js') }}" nonce="{{ csp_nonce }}"></script>
+<script type="module" src="{{ static('js/pages/office-present.js') }}" nonce="{{ csp_nonce }}"></script>
+{% endblock %}

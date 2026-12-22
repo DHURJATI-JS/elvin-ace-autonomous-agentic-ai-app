@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}reminders{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto p-4 sm:p-6 space-y-4 animate-fade">
+  <div class="flex flex-wrap items-end gap-3">
+    <div>
+      <h2 class="text-xl font-semibold flex items-center gap-2">{{ icon("clock", "size-5 text-brand-400") }} Reminders</h2>
+      <p class="text-sm text-ink-muted">Say it naturally - Elvin delivers it as a notification on every signed-in device.</p>
+    </div>
+    <span class="ml-auto pill" id="rem-tz" title="Times are shown and parsed in this timezone">{{ icon("globe", "size-4") }}<span>…</span></span>
+  </div>
+
+  <form id="rem-quick" class="card p-3 sm:p-4 space-y-2" autocomplete="off">
+    <label class="label" for="rem-sentence">Remind me…</label>
+    <div class="flex gap-2">
+      <input title="Write it like you would say it, with the time: “to call mom tomorrow at 9am”" id="rem-sentence" class="input" maxlength="1300" placeholder="to call mom tomorrow at 9am · every monday 8:00 water the plants · in 20 minutes check the oven" required>
+      <button title="Save this reminder" class="btn btn-primary shrink-0" type="submit">{{ icon("plus", "size-4") }} Add</button>
+    </div>
+    <p id="rem-preview" class="text-xs text-ink-muted min-h-4" aria-live="polite"></p>
+    <details class="text-sm">
+      <summary title="Enter text, time and repetition one by one" class="cursor-pointer py-1.5 text-ink-muted text-xs">Separate fields</summary>
+      <div class="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_200px_150px_auto]">
+        <input title="What you want to be reminded of" id="rem-text" class="input h-9" maxlength="1000" placeholder="What" aria-label="Reminder text">
+        <input title="When, e.g. friday 14:00" id="rem-when" class="input h-9" maxlength="300" placeholder="When (e.g. friday 14:00)" aria-label="When">
+        <select title="How often it comes back" id="rem-repeat" class="input h-9" aria-label="Repeat">
+          <option value="">from the text</option><option value="none">once</option><option value="daily">daily</option>
+          <option value="weekdays">weekdays</option><option value="weekly">weekly</option><option value="monthly">monthly</option>
+          <option value="yearly">yearly</option><option value="hourly">hourly</option>
+        </select>
+        <button title="Save this reminder" id="rem-add-fields" class="btn btn-sm" type="button">Add</button>
+      </div>
+    </details>
+  </form>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <div class="flex gap-1" role="tablist" aria-label="Show">
+      <button title="Reminders that are still to come" class="chip" data-status="upcoming" role="tab" aria-selected="true">Upcoming <span class="tabular-nums" data-count="upcoming"></span></button>
+      <button title="Reminders you were already shown" class="chip" data-status="delivered" role="tab" aria-selected="false">Delivered <span class="tabular-nums" data-count="delivered"></span></button>
+      <button title="Reminders you ticked off" class="chip" data-status="done" role="tab" aria-selected="false">Done <span class="tabular-nums" data-count="done"></span></button>
+    </div>
+    <button title="Delete all reminders that are done (asks first)" id="rem-clear" class="ml-auto btn-ghost btn-xs text-bad" type="button">{{ icon("trash", "size-3.5") }} Clear done</button>
+  </div>
+
+  <div id="reminders-list" class="space-y-1.5" role="list"></div>
+
+  <p class="text-[11.5px] text-ink-faint leading-snug" id="reminders-disclaimer" role="note">Disclaimer: reminders are checked every 20 seconds while Elvin Ace is running and shown on every signed-in device (urgent ones stay on screen and raise a desktop notification) - nothing can be delivered while the app is off. Time phrases are interpreted by rules, not AI - check the preview. Keep a separate alarm for anything critical such as medication or travel. Limit: {{ limit_total }} reminders.</p>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ static('js/pages/reminders.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

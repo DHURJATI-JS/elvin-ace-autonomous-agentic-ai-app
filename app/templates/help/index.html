@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}help{% endblock %}
+{% block content %}
+{% set current = doc.slug if doc else "" %}
+<div class="mx-auto max-w-[88rem] space-y-4 p-4 sm:p-6" id="help-page" data-doc="{{ current }}">
+  <div class="flex flex-wrap items-end gap-3 animate-rise">
+    <div class="min-w-0">
+      <h2 class="flex items-center gap-2 text-xl font-semibold">{{ icon("doc", "size-5 text-brand-400") }} Docs</h2>
+      <p class="max-w-2xl text-sm text-ink-muted">The README and guides of this installation, searchable by meaning. The assistant answers “how do I…” questions from the same pages and links to them.</p>
+    </div>
+  </div>
+
+  <section class="relative" aria-label="Search the docs">
+    <div class="relative">
+      <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint">{{ icon("search", "size-4") }}</span>
+      <input title="Ask in your own words. The search finds sections by meaning (press / to jump here)" id="help-search" type="search" class="input pl-9 sm:pr-12" data-page-search maxlength="300" autocomplete="off" spellcheck="false" enterkeyhint="search"
+             placeholder="Search the docs by meaning - e.g. how do I approve risky actions?" aria-label="Search the docs" aria-controls="help-results" aria-describedby="help-search-hint">
+      <kbd class="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-line bg-surface-2 px-1.5 text-[11px] text-ink-faint sm:inline" aria-hidden="true">/</kbd>
+    </div>
+    <p id="help-search-hint" class="mt-1.5 text-[11.5px] text-ink-faint" aria-live="polite">{{ docs | length }} documents · {{ index.chunks }} sections indexed{% if index.pending_embeddings %} ({{ index.pending_embeddings }} still being embedded){% endif %} · press / to search</p>
+    <div id="help-results" class="card mt-2 hidden p-1.5" role="region" aria-label="Search results" aria-live="polite"></div>
+    <form method="post" action="/help/reindex" id="help-reindex" class="mt-1.5 flex flex-wrap items-center gap-2 text-[11.5px] text-ink-faint">
+      {{ csrf_input() }}
+      <button type="submit" class="btn btn-sm" title="Re-chunk and re-embed the documents that changed since the last index - no restart needed">Re-index now</button>
+      {% if reindex or index.indexing %}<span role="status">Re-indexing in the background - search results update when it finishes.</span>{% endif %}
+    </form>
+  </section>
+
+  {% if doc %}
+  <details class="card lg:hidden" id="docs-switcher">
+    <summary title="Choose another document" class="flex cursor-pointer list-none items-center gap-2 px-3.5 py-2.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
+      {{ icon("doc", "size-4 shrink-0 text-brand-400") }}<span class="truncate">{{ doc.label }}</span>
+      <span class="ml-auto shrink-0 text-xs font-normal text-ink-faint">{{ docs | length }} documents ▾</span>
+    </summary>
+    <nav class="border-t border-line p-1.5" aria-label="Documents">
+      {% for group, items in groups %}
+      <div class="px-2 pb-1 pt-2 text-[10.5px] font-semibold uppercase tracking-[.14em] text-ink-faint">{{ group }}</div>
+      <ul class="space-y-0.5">
+        {% for d in items %}
+        <li><a title="Open the document “{{ d.label }}”" href="/help/{{ d.slug }}" class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13.5px] {{ 'bg-brand-500/12 font-medium text-ink' if d.slug == current else 'text-ink-muted hover:bg-surface-2 hover:text-ink' }}"{% if d.slug == current %} aria-current="page"{% endif %}><span class="truncate">{{ d.label }}</span></a></li>
+        {% endfor %}
+      </ul>
+      {% endfor %}
+    </nav>
+  </details>
+
+  <div class="grid items-start gap-5 lg:grid-cols-[13.5rem_minmax(0,1fr)] xl:grid-cols-[13.5rem_minmax(0,1fr)_13rem]">
+    <nav class="card scrollbar-thin hidden max-h-[calc(100dvh-7rem)] overflow-y-auto p-2 lg:sticky lg:top-4 lg:block" aria-label="Documents">
+      {% for group, items in groups %}
+      <div class="px-2 pb-1 pt-2 text-[10.5px] font-semibold uppercase tracking-[.14em] text-ink-faint">{{ group }}</div>
+      <ul class="space-y-0.5">
+        {% for d in items %}
+        <li><a href="/help/{{ d.slug }}" title="{{ d.path }}" class="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] transition {{ 'bg-brand-500/12 font-medium text-ink' if d.slug == current else 'text-ink-muted hover:bg-surface-2 hover:text-ink' }}"{% if d.slug == current %} aria-current="page"{% endif %}>{{ icon("doc", "size-4 shrink-0 opacity-70") }}<span class="truncate">{{ d.label }}</span></a></li>
+        {% endfor %}
+      </ul>
+      {% endfor %}
+    </nav>
+
+    <article class="card min-w-0 p-4 sm:p-6 lg:p-8" aria-label="{{ doc.label }}">
+      <header class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ink-faint">
+        <span class="badge badge-brand">{{ doc.group }}</span>
+        <code class="min-w-0 truncate">{{ doc.path }}</code>
+        <span>updated <time datetime="{{ updated_iso }}">{{ updated_human }}</time></span>
+      </header>
+      <details id="toc-mobile" class="mb-5 hidden rounded-xl border border-line bg-surface-2/40 xl:hidden">
+        <summary title="Show the headings of this document" class="cursor-pointer px-3.5 py-2 text-sm font-medium">On this page</summary>
+        <nav id="toc-mobile-list" class="max-h-[50vh] overflow-y-auto px-1.5 pb-2" aria-label="On this page"></nav>
+      </details>
+      <div id="doc-content" class="prose-chat min-w-0 text-[14.5px] [&_:is(h1,h2,h3,h4)]:scroll-mt-4 [&_h1]:mb-3 [&_h1]:mt-0 [&_h1]:text-2xl [&_h1]:tracking-tight [&_h2]:mt-9 [&_h2]:border-b [&_h2]:border-line [&_h2]:pb-1.5 [&_h2]:text-lg [&_h3]:mt-6 [&_h3]:text-base [&_h4]:mb-1 [&_h4]:mt-5 [&_h4]:text-sm [&_h4]:font-semibold [&_li]:my-0.5 [&_pre]:text-[12px] [&_table]:text-[13px] [&_td]:align-top [&_th]:bg-surface-2/70">
+        <div class="space-y-3" aria-hidden="true">
+          <div class="skeleton h-8 w-2/3"></div><div class="skeleton h-4 w-full"></div><div class="skeleton h-4 w-11/12"></div><div class="skeleton h-4 w-4/5"></div>
+        </div>
+      </div>
+    </article>
+
+    <aside id="toc-aside" class="hidden xl:sticky xl:top-4 xl:block" aria-label="On this page">
+      <div class="px-2 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[.14em] text-ink-faint">On this page</div>
+      <nav id="doc-toc" class="scrollbar-thin max-h-[calc(100dvh-8rem)] space-y-px overflow-y-auto border-l border-line"></nav>
+    </aside>
+  </div>
+  {% else %}
+  <div class="card empty">{{ icon("doc", "size-10 text-ink-faint") }}<p>No documentation files were found in this installation.</p></div>
+  {% endif %}
+
+  <p class="alert alert-warn text-xs leading-relaxed" role="note"><strong>Disclaimer:</strong> these pages describe how this installation is built and configured; they can lag behind the code and are not legal, security or professional advice. Search runs locally on this PC - by meaning when the embedding server is up, by keywords otherwise - and can miss or misrank sections. Commands shown here act on your own machine: read them before you run them.</p>
+</div>
+{% if doc %}<script id="help-doc" type="application/json" nonce="{{ csp_nonce }}">{{ payload | tojson }}</script>{% endif %}
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ static('js/pages/help.js') }}" nonce="{{ csp_nonce }}"></script>
+<script type="module" src="{{ static('js/pages/help-media.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

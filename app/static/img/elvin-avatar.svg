@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Elvin Ace">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7c5cff"/><stop offset=".55" stop-color="#5532d6"/><stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".35" cy=".28" r=".75">
+      <stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#f5d0fe" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="orb" x1=".2" y1="0" x2=".8" y2="1">
+      <stop offset="0" stop-color="#fdf4ff"/><stop offset=".5" stop-color="#d8ccff"/><stop offset="1" stop-color="#8ee7f7"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" fill="url(#sky)"/>
+  <rect width="128" height="128" fill="url(#glow)"/>
+  <circle cx="64" cy="60" r="33" fill="url(#orb)"/>
+  <g fill="#4c2fc4" opacity=".82">
+    <rect x="45" y="55" width="5" height="10" rx="2.5"/><rect x="53.5" y="49" width="5" height="22" rx="2.5"/>
+    <rect x="62" y="43" width="5" height="34" rx="2.5"/><rect x="70.5" y="50" width="5" height="20" rx="2.5"/>
+    <rect x="79" y="56" width="5" height="8" rx="2.5"/>
+  </g>
+  <path d="M96 20c1.6 7.6 4.4 10.4 12 12-7.6 1.6-10.4 4.4-12 12-1.6-7.6-4.4-10.4-12-12 7.6-1.6 10.4-4.4 12-12z" fill="#fff" opacity=".95"/>
+  <path d="M27 88c.9 4.2 2.4 5.8 6.6 6.6-4.2.9-5.7 2.4-6.6 6.6-.9-4.2-2.4-5.7-6.6-6.6 4.2-.8 5.7-2.4 6.6-6.6z" fill="#fff" opacity=".8"/>
+  <path d="M40 112c8-9 40-9 48 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".35"/>
+</svg>

@@ -1,0 +1,129 @@
+{% extends "code/_base.html" %}
+{% from "macros/icons.html" import icon %}
+{#
+  CodeMirror 5.65.21 (MIT - static/vendor/codemirror/LICENSE), vendored once from
+  https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.21/ ; every file matches cdnjs' published SRI hash.
+  No eval, no inline styles: the editor's look is the nonce'd style block below + codemirror.min.css.
+#}
+{% block code_head %}
+<link rel="stylesheet" href="{{ static('vendor/codemirror/codemirror.min.css') }}">
+<link rel="stylesheet" href="{{ static('vendor/codemirror/addon/dialog/dialog.min.css') }}">
+<style nonce="{{ csp_nonce }}">
+  .ce-host { position: relative; height: min(64vh, 720px); min-height: 320px; }
+  .ce-host .CodeMirror { height: 100%; font-family: var(--font-mono); font-size: 13px; line-height: 20px; }
+  .ce-host .CodeMirror-lines { padding: 10px 0; }
+  .ce-host .CodeMirror-gutters { border-right: 1px solid var(--line); }
+  .ce-ghost { color: #8a90a6; font-style: italic; opacity: .9; white-space: pre; pointer-events: none; }
+  /* light (default) */
+  .cm-s-elvin.CodeMirror { background: #fbfbfe; color: #1f2330; }
+  .cm-s-elvin .CodeMirror-gutters { background: #f3f3f8; }
+  .cm-s-elvin .CodeMirror-linenumber { color: #9aa0b4; }
+  .cm-s-elvin .CodeMirror-cursor { border-left: 2px solid #5532d6; }
+  .cm-s-elvin div.CodeMirror-selected, .cm-s-elvin .CodeMirror-line::selection, .cm-s-elvin .CodeMirror-line > span::selection { background: rgb(124 92 255 / .2); }
+  .cm-s-elvin.CodeMirror-focused div.CodeMirror-selected { background: rgb(124 92 255 / .24); }
+  .cm-s-elvin .CodeMirror-activeline-background { background: rgb(124 92 255 / .06); }
+  .cm-s-elvin .CodeMirror-matchingbracket { color: #15803d !important; outline: 1px solid rgb(21 128 61 / .45); }
+  .cm-s-elvin .CodeMirror-nonmatchingbracket { color: #dc2626 !important; }
+  .cm-s-elvin span.cm-keyword { color: #7c3aed; } .cm-s-elvin span.cm-string, .cm-s-elvin span.cm-string-2 { color: #15803d; }
+  .cm-s-elvin span.cm-comment { color: #8a90a6; font-style: italic; } .cm-s-elvin span.cm-number { color: #c2410c; }
+  .cm-s-elvin span.cm-def { color: #1d4ed8; } .cm-s-elvin span.cm-variable-2, .cm-s-elvin span.cm-variable-3, .cm-s-elvin span.cm-type { color: #0369a1; }
+  .cm-s-elvin span.cm-builtin { color: #0891b2; } .cm-s-elvin span.cm-atom { color: #b45309; } .cm-s-elvin span.cm-property { color: #334155; }
+  .cm-s-elvin span.cm-operator { color: #0e7490; } .cm-s-elvin span.cm-meta, .cm-s-elvin span.cm-qualifier { color: #a16207; }
+  .cm-s-elvin span.cm-tag { color: #be123c; } .cm-s-elvin span.cm-attribute { color: #a16207; } .cm-s-elvin span.cm-header { color: #1d4ed8; font-weight: 600; }
+  .cm-s-elvin span.cm-link { color: #2563eb; text-decoration: underline; } .cm-s-elvin span.cm-error { color: #dc2626; }
+  .cm-s-elvin .cm-searching { background: rgb(245 158 11 / .3); }
+  /* dark */
+  .dark .cm-s-elvin.CodeMirror { background: #0b0d14; color: #dfe3f0; }
+  .dark .cm-s-elvin .CodeMirror-gutters { background: #090b11; }
+  .dark .cm-s-elvin .CodeMirror-linenumber { color: #7d849c; }
+  .dark .cm-s-elvin .CodeMirror-cursor { border-left-color: #f5f7ff; }
+  .dark .cm-s-elvin div.CodeMirror-selected, .dark .cm-s-elvin .CodeMirror-line::selection, .dark .cm-s-elvin .CodeMirror-line > span::selection { background: rgb(124 92 255 / .32); }
+  .dark .cm-s-elvin.CodeMirror-focused div.CodeMirror-selected { background: rgb(124 92 255 / .38); }
+  .dark .cm-s-elvin .CodeMirror-activeline-background { background: rgb(255 255 255 / .04); }
+  .dark .cm-s-elvin .CodeMirror-matchingbracket { color: #7ee2a8 !important; outline-color: rgb(126 226 168 / .5); }
+  .dark .cm-s-elvin span.cm-keyword { color: #c792ea; } .dark .cm-s-elvin span.cm-string, .dark .cm-s-elvin span.cm-string-2 { color: #c3e88d; }
+  .dark .cm-s-elvin span.cm-comment { color: #6b7189; } .dark .cm-s-elvin span.cm-number { color: #f78c6c; }
+  .dark .cm-s-elvin span.cm-def { color: #82aaff; } .dark .cm-s-elvin span.cm-variable-2, .dark .cm-s-elvin span.cm-variable-3, .dark .cm-s-elvin span.cm-type { color: #89ddff; }
+  .dark .cm-s-elvin span.cm-builtin { color: #ffcb6b; } .dark .cm-s-elvin span.cm-atom { color: #f78c6c; } .dark .cm-s-elvin span.cm-property { color: #b2ccd6; }
+  .dark .cm-s-elvin span.cm-operator { color: #89ddff; } .dark .cm-s-elvin span.cm-meta, .dark .cm-s-elvin span.cm-qualifier { color: #ffcb6b; }
+  .dark .cm-s-elvin span.cm-tag { color: #f07178; } .dark .cm-s-elvin span.cm-attribute { color: #ffcb6b; } .dark .cm-s-elvin span.cm-header { color: #82aaff; }
+  .dark .cm-s-elvin span.cm-link { color: #82aaff; } .dark .cm-s-elvin span.cm-error { color: #ff5370; }
+  .dark .cm-s-elvin .cm-searching { background: rgb(255 203 107 / .25); }
+  .dark .ce-ghost { color: #7d84a0; }
+  .CodeMirror-dialog { background: var(--s1); color: var(--ink); border-color: var(--line) !important; font-family: var(--font-sans); font-size: 12.5px; }
+  .CodeMirror-dialog input { color: var(--ink); font-family: var(--font-mono); }
+  .tree-row { display: flex; align-items: center; gap: .35rem; width: 100%; text-align: left; padding: .2rem .4rem; border-radius: .5rem; font-size: 13px; }
+  .tree-row:hover { background: var(--s2); }
+  .tree-row.is-active { background: rgb(124 92 255 / .16); color: var(--ink); }
+  .drop-target { outline: 2px dashed rgb(124 92 255 / .7); outline-offset: -4px; background: rgb(124 92 255 / .06); }
+</style>
+{% endblock %}
+{% block code_content %}
+<div class="grid gap-3 lg:grid-cols-[270px_minmax(0,1fr)]">
+  <aside id="tree-pane" class="card p-2 flex flex-col min-h-[50vh] lg:max-h-[78vh]" aria-label="Project files (drop a folder here to upload it)">
+    <div class="flex flex-wrap items-center gap-1 px-1 pb-2 border-b border-line">
+      <button type="button" class="btn-ghost btn-xs" id="tree-new-file" title="New file">{{ icon("file", "size-4") }} File</button>
+      <button type="button" class="btn-ghost btn-xs" id="tree-new-folder" title="New folder">{{ icon("folder", "size-4") }} Folder</button>
+      <button type="button" class="btn-ghost btn-xs" id="tree-upload" title="Upload files or a .zip (unpacked safely, every file scanned by ClamAV)">{{ icon("upload", "size-4") }} Upload</button>
+      <button type="button" class="btn-ghost btn-xs" id="tree-upload-folder" title="Upload a whole folder (or drop one here) - every file is scanned by ClamAV">{{ icon("upload", "size-4") }} Upload folder</button>
+      <button type="button" class="btn-ghost btn-xs ml-auto" id="tree-refresh" title="Refresh" aria-label="Refresh">↻</button>
+      <input title="Choose files to upload into this project" type="file" id="upload-input" class="hidden" multiple>
+      <input title="Choose a whole folder to upload into this project" type="file" id="upload-folder-input" class="hidden" webkitdirectory multiple>
+    </div>
+    <div id="upload-progress" class="hidden mx-1 mt-2 rounded-xl border border-line p-2 space-y-1.5" role="status" aria-live="polite">
+      <div class="flex items-center gap-2 text-xs">
+        <span id="upload-progress-text" class="min-w-0 flex-1 truncate">Preparing…</span>
+        <button title="Stop the upload. Files that are already there stay" type="button" id="upload-cancel" class="btn-ghost btn-xs text-bad">Cancel</button>
+      </div>
+      <div class="h-1.5 rounded-full bg-surface-2 overflow-hidden"><div id="upload-progress-bar" class="h-full w-0 rounded-full bg-gradient-to-r from-brand-500 to-accent transition-all"></div></div>
+    </div>
+    <div id="tree" class="flex-1 overflow-auto py-2 scrollbar-thin" role="tree" aria-label="Project files"></div>
+    <p class="px-1 pt-2 text-[11px] text-ink-faint border-t border-line">Writes stay inside this project. Drop a folder here to upload it (ClamAV scans every file; .git and dependency folders are skipped). Deleting needs your password.</p>
+  </aside>
+
+  <section class="card min-w-0 overflow-hidden flex flex-col">
+    <div class="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-line">
+      <span id="file-path" class="font-mono text-sm truncate text-ink-muted">No file open</span>
+      <span id="file-dirty" class="hidden size-2 rounded-full bg-warn" title="Unsaved changes"></span>
+      <span id="ghost-state" class="text-[11px] text-ink-faint"></span>
+      <div class="ml-auto flex flex-wrap items-center gap-1">
+        <button type="button" class="btn-ghost btn-xs" id="btn-search" title="Search (Ctrl+F) · next Ctrl+G · replace Shift+Ctrl+F" disabled>{{ icon("search", "size-4") }} Search</button>
+        <button type="button" class="btn btn-sm" id="btn-save" title="Save (Ctrl+S) - saved as a version" disabled>{{ icon("check", "size-4") }} Save</button>
+        <button type="button" class="btn-ghost btn-xs" id="btn-preview" title="Render this HTML page in network-blocked Chromium" disabled>{{ icon("image", "size-4") }} Preview</button>
+        <button title="Rename or move the open file" type="button" class="btn-ghost btn-xs" id="btn-rename" disabled>{{ icon("edit", "size-4") }} Rename</button>
+        <button title="Delete the open file (asks for your password)" type="button" class="btn-ghost btn-xs text-bad" id="btn-delete" disabled>{{ icon("trash", "size-4") }} Delete</button>
+      </div>
+    </div>
+    <div id="editor-host" class="ce-host hidden" aria-label="Code editor"></div>
+    <div id="viewer" class="p-4 grid place-items-center min-h-[40vh] bg-surface-2/40">
+      <div class="empty">{{ icon("code", "size-8") }}<span>Pick a file on the left - or create one, or drop a folder to upload it.</span></div>
+    </div>
+    <div class="border-t border-line p-3 space-y-2">
+      <form id="run-form" class="flex flex-wrap items-center gap-2" autocomplete="off">
+        <span class="text-xs text-ink-muted">{{ icon("terminal", "size-4 inline") }} Sandbox</span>
+        <input title="The command to run on a copy of the project in a sandbox without network" id="run-command" class="input h-8 flex-1 min-w-[200px] font-mono text-xs" placeholder="python main.py" maxlength="2000" aria-label="Command">
+        <button type="submit" class="btn btn-primary btn-sm" title="Run (Ctrl+Enter) - Docker, no network, {{ limits.run_timeout }} s">▶ Run</button>
+      </form>
+      <p id="run-local" class="hidden text-[11px] text-ink-faint font-mono break-all"></p>
+      <div id="run-output" class="hidden"></div>
+      <details id="run-history" class="rounded-xl border border-line">
+        <summary title="Earlier runs: command, result, time and the end of the output" class="cursor-pointer select-none px-3 py-2 text-xs font-medium flex items-center gap-2">{{ icon("clock", "size-4") }} Run history <span class="text-ink-faint font-normal">command, status, time and the end of the output · newest first</span></summary>
+        <div id="run-history-list" class="px-2 pb-2 space-y-1.5 max-h-[50vh] overflow-y-auto scrollbar-thin"></div>
+      </details>
+      <p class="text-[11px] text-ink-faint">Ghost-text suggestions come from Qwen3-Coder: <kbd>Tab</kbd> accepts, <kbd>Esc</kbd> dismisses. <kbd>Ctrl+S</kbd> saves, <kbd>Ctrl+Enter</kbd> runs, <kbd>Ctrl+F</kbd> searches. Runs use a throw-away copy of the project - nothing a command does changes your files.</p>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block code_scripts %}
+<script src="{{ static('vendor/codemirror/codemirror.min.js') }}" nonce="{{ csp_nonce }}"></script>
+{% for f in ["addon/search/searchcursor", "addon/search/search", "addon/dialog/dialog", "addon/edit/matchbrackets",
+             "addon/edit/closebrackets", "addon/selection/active-line", "addon/comment/comment", "addon/mode/simple",
+             "mode/xml/xml", "mode/javascript/javascript", "mode/css/css", "mode/htmlmixed/htmlmixed",
+             "mode/python/python", "mode/markdown/markdown", "mode/go/go", "mode/rust/rust", "mode/clike/clike",
+             "mode/shell/shell", "mode/powershell/powershell", "mode/sql/sql", "mode/yaml/yaml", "mode/toml/toml",
+             "mode/ruby/ruby", "mode/php/php", "mode/dockerfile/dockerfile"] %}
+<script src="{{ static('vendor/codemirror/' ~ f ~ '.min.js') }}" nonce="{{ csp_nonce }}"></script>
+{% endfor %}
+<script type="module" src="{{ static('js/pages/code-editor.js') }}" nonce="{{ csp_nonce }}"></script>
+{% endblock %}

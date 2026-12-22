@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}code-github{% endblock %}
+{% block page_header %}<a title="All code projects" href="/code" class="text-ink-muted hover:text-ink">Code</a><span class="text-ink-faint px-1.5">/</span>GitHub{% endblock %}
+{% block content %}
+<div id="gh-page" class="mx-auto w-full max-w-[1400px] p-3 sm:p-5 space-y-4 animate-fade" data-configured="{{ 'yes' if configured else 'no' }}">
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="size-9 rounded-xl grid place-items-center bg-gradient-to-br from-brand-500 to-accent text-white">{{ icon("globe", "size-5") }}</span>
+    <div class="min-w-0">
+      <h2 class="text-lg font-semibold leading-tight">GitHub</h2>
+      <p class="text-xs text-ink-faint">Your account, statistics and every repository - read-only</p>
+    </div>
+    <button title="Read your repositories from GitHub again" id="gh-refresh" class="btn btn-sm ml-auto" type="button" {{ 'disabled' if not configured else '' }}>{{ icon("bolt", "size-4") }} Refresh</button>
+  </div>
+
+  <section id="gh-connection" class="card p-4 space-y-3" aria-label="GitHub connection" data-source="{{ source or '' }}">
+    <div class="skeleton h-12"></div>
+  </section>
+  <template id="gh-connect-template">
+    <form id="gh-connect-form" class="space-y-2" autocomplete="off">
+      <label class="label block" for="gh-token">Personal access token</label>
+      <div class="flex flex-wrap gap-2">
+        <input title="A GitHub access token. It is stored encrypted and never shown again" id="gh-token" class="input h-9 flex-1 min-w-[16rem] font-mono text-xs" type="password" autocomplete="off" spellcheck="false" maxlength="255" placeholder="github_pat_…  or  ghp_…" aria-label="GitHub personal access token" required>
+        <button title="Check the token with GitHub and save it encrypted" type="submit" class="btn btn-primary btn-sm" id="gh-connect-btn">Connect</button>
+      </div>
+      <p class="text-[12px] text-ink-faint leading-snug">Elvin Ace checks the token with GitHub (<code>GET /user</code>), then stores it encrypted on this computer and never shows it again - only the account it belongs to. A fine-grained token with <em>Contents: read &amp; write</em> (and <em>Administration: read &amp; write</em> to create repositories) covers pushing; read-only access is enough for this page. It is preferred over <code>GITHUB_TOKEN</code> in <code>.env</code>.</p>
+    </form>
+  </template>
+  {% if configured %}
+  <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+    <div id="gh-account" class="card p-4"><div class="skeleton h-24"></div></div>
+    <div id="gh-stats" class="grid grid-cols-2 sm:grid-cols-4 gap-2"><div class="skeleton h-20 col-span-full"></div></div>
+  </div>
+  <div id="gh-contrib" class="card p-4 hidden"></div>
+  <div id="gh-suggestions" class="card p-4 space-y-2 hidden"></div>
+
+  <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+    <section class="card p-3 space-y-3 min-w-0">
+      <div class="flex flex-wrap gap-2">
+        <div class="relative flex-1 min-w-[10rem]">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint">{{ icon("search", "size-4") }}</span>
+          <input title="Search your repositories by name" id="gh-q" class="input pl-9 h-9" placeholder="Search repositories" maxlength="100" aria-label="Search repositories">
+        </div>
+        <select title="Show only some of your repositories, e.g. your own or forks" id="gh-filter" class="input h-9 w-auto" aria-label="Filter">
+          {% for f in filters %}<option value="{{ f }}">{{ {"all": "All", "owned": "Owned", "forks": "Forks", "org": "Organisations", "private": "Private", "public": "Public", "archived": "Archived"}[f] }}</option>{% endfor %}
+        </select>
+      </div>
+      <div id="gh-count" class="text-xs text-ink-faint"></div>
+      <div id="gh-repos" class="space-y-1 max-h-[70vh] overflow-y-auto scrollbar-thin"></div>
+    </section>
+    <section id="gh-viewer" class="card p-4 space-y-3 min-w-0">
+      <div class="empty">{{ icon("code", "size-8") }}<span>Pick a repository to read its README, browse its files and see recent commits.</span></div>
+    </section>
+  </div>
+  {% endif %}
+  <div class="space-y-1 border-t border-line pt-3">
+    <p class="text-[11.5px] text-ink-faint leading-snug">{{ icon("shield", "size-3.5 inline -mt-0.5") }} {{ github_disclaimer }}</p>
+    <p class="text-[11.5px] text-ink-faint leading-snug">{{ disclaimer }}</p>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ static('js/pages/code-github.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

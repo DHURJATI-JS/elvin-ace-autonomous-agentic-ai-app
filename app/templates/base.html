@@ -1,0 +1,164 @@
+{#
+  base.html - shell of every page: sidebar (built from the NAV registry), top bar with live indicators
+  (queue, GPU, devices online, notifications), the terminal drawer with live progressive logs, dialog + toast roots.
+  Blocks: title, head, page_header, content, scripts, body_class, main_class.
+  Every <script> carries nonce="{{ csp_nonce }}" (strict CSP). No inline handlers: JS attaches behaviour.
+#}
+{% from "macros/icons.html" import icon %}
+<!doctype html>
+<html lang="en" class="{{ 'dark' if request.cookies.get('theme', 'dark') != 'light' else '' }}" data-theme="{{ request.cookies.get('theme', 'dark') }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}{{ title | default("Elvin Ace") }}{% endblock %} · {{ app_name }}</title>
+  {{ csrf_meta() }}
+  <script nonce="{{ csp_nonce }}">(()=>{try{const t=document.documentElement.dataset.theme;if(t==="system"){document.documentElement.classList.toggle("dark",matchMedia("(prefers-color-scheme: dark)").matches)}}catch(e){}})();</script>
+  <link rel="icon" href="{{ static('img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ static('css/tailwind.css') }}">
+  <link rel="stylesheet" href="{{ static('css/app.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="h-dvh overflow-hidden bg-surface-0 text-ink antialiased {% block body_class %}{% endblock %}" data-page="{% block page_id %}{% endblock %}" data-user="{{ current_user.id if current_user else '' }}">
+<div class="aurora" aria-hidden="true"></div>
+{% if current_user %}
+<div id="app" class="relative flex h-dvh overflow-hidden">
+  <aside id="sidebar" class="sidebar">
+    <div class="flex items-center gap-2.5 px-4 h-14 shrink-0">
+      <a title="Elvin Ace - go to your chats" href="/" class="flex items-center gap-2.5 group">
+        <span class="logo-orb"></span>
+        <span class="font-semibold tracking-tight text-[15px]">Elvin <span class="text-gradient">Ace</span></span>
+      </a>
+      <button class="ml-auto lg:hidden btn-icon" data-action="close-sidebar" aria-label="Close menu" title="Close the menu">{{ icon("x", "size-5") }}</button>
+    </div>
+    <nav class="flex-1 overflow-y-auto px-2.5 pb-4 space-y-4 scrollbar-thin" aria-label="Main">
+      {% set nav_titles = {"/chat": "Talk to Elvin, ask questions and hand over tasks", "/live": "Speak with Elvin hands-free",
+        "/projects": "Chats, files and memories that belong together", "/files": "Your workspace: upload, search, preview and restore files",
+        "/browser": "The built-in browser that you and Elvin share", "/code": "Let Elvin write, test and review code",
+        "/media": "Make and play pictures, music and videos", "/characters": "Personalities and voices for Elvin",
+        "/office": "Documents, spreadsheets and presentations", "/notes": "Encrypted notes you find by meaning",
+        "/memory": "What Elvin remembers about you, and how to change it", "/todos": "What you want to get done",
+        "/planner": "Trips, day, study and business plans", "/reminders": "Get a notification at the right time",
+        "/contacts": "People you know, for e-mail and the message guard", "/mail": "Your e-mail, with a guard against scams",
+        "/knowledge": "Tricks and patterns the guards recognise", "/insights/news": "Headlines, also for your region",
+        "/insights/scams": "Current scam warnings, and a check for messages", "/insights/market": "Prices, a watchlist and simulations",
+        "/charts": "Every chart Elvin drew for you", "/products": "Track shop prices and get alerts",
+        "/estimator": "What something costs, from a drawing or receipts", "/devices": "Computers Elvin can control, and signed-in browsers",
+        "/scheduled": "What Elvin will do later, and how it went", "/system": "Models, tasks, services and speed of this installation",
+        "/results": "Results of the stress tests", "/vault": "Your password manager, encrypted in the browser",
+        "/skills": "What Elvin can do, and how to add skills", "/help": "The manual, searchable in your own words",
+        "/settings": "Look, behaviour, location, keys and limits", "/api-keys": "Let other apps talk to Elvin, and see what they did"} %}
+      {% for group, items in nav_groups %}
+      <div>
+        <div class="px-2.5 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[.14em] text-ink-faint">{{ group }}</div>
+        <ul class="space-y-0.5">
+          {% for item in items %}
+          {% set active = nav_active == item.href or (item.href != '/' and nav_active.startswith(item.href + '/')) %}
+          <li><a href="{{ item.href }}" class="nav-link {{ 'is-active' if active else '' }}" title="{{ nav_titles.get(item.href, item.label) }}">{{ icon(item.icon, "size-[18px] shrink-0") }}<span class="truncate">{{ item.label }}</span>{% if item.badge %}<span class="nav-badge" data-badge="{{ item.badge }}"></span>{% endif %}</a></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endfor %}
+      {# Recent projects (coding agent): the 10 most recently used projects, filled and live-synced by js/pages/code-recent.js #}
+      <div id="recent-projects" class="hidden" aria-labelledby="recent-projects-title">
+        <div id="recent-projects-title" class="px-2.5 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[.14em] text-ink-faint">Recent projects</div>
+        <ul id="recent-projects-list" class="space-y-0.5"></ul>
+      </div>
+      <script type="module" src="{{ static('js/pages/code-recent.js') }}" nonce="{{ csp_nonce }}"></script>
+    </nav>
+    <div class="border-t border-line p-3 flex items-center gap-2">
+      <div class="avatar">{{ (current_user.email or "a")[:1] | upper }}</div>
+      <div class="min-w-0 flex-1">
+        <div class="text-sm font-medium truncate">{{ current_user.email }}</div>
+        <div class="text-[11px] text-ink-faint" id="presence-text">this device</div>
+      </div>
+      {# phones: the theme button is here, the top bar needs its room for the page title #}
+      <button class="btn-icon sm:hidden" data-action="toggle-theme" title="Light / dark" aria-label="Toggle theme"><span class="dark:hidden">{{ icon("moon", "size-5") }}</span><span class="hidden dark:inline">{{ icon("sun", "size-5") }}</span></button>
+      <form method="post" action="/auth/logout">{{ csrf_input() }}<button class="btn-icon" title="Sign out of Elvin Ace on this browser" aria-label="Sign out">{{ icon("logout", "size-[18px]") }}</button></form>
+    </div>
+  </aside>
+  <div class="sidebar-scrim lg:hidden" data-action="close-sidebar"></div>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <header class="topbar">
+      <button class="btn-icon lg:hidden" data-action="open-sidebar" aria-label="Open menu" title="Open the menu - every page of Elvin Ace">{{ icon("menu", "size-5") }}</button>
+      <div id="topbar-main" class="min-w-0 flex-1 flex items-center gap-3">
+        <h1 class="truncate text-[15px] font-semibold">{% block page_header %}{{ title | default("") }}{% endblock %}</h1>
+      </div>
+      {# phones: the queue pill opens the terminal too and the theme button is in the menu, so the page title has room #}
+      <div class="flex items-center gap-0.5 sm:gap-1.5">
+        <button id="queue-pill" class="pill max-sm:px-2.5" title="AI work queue (4 parallel workers): running/limit, +queued - click for the live terminal" data-action="toggle-terminal">
+          <span class="pulse-dot" data-state="idle"></span>
+          <span class="hidden sm:inline">Queue</span>
+          <span class="tabular-nums" id="queue-count">0/4</span>
+        </button>
+        <span id="gpu-pill" class="pill hidden md:inline-flex" title="Who has the GPU right now: Gemma (the chat model) or an image / music / voice model during a hand-over">{{ icon("cpu", "size-4") }}<span id="gpu-owner">GPU</span></span>
+        <button type="button" id="devices-pill" class="pill px-2.5 sm:px-3" title="Your devices: signed-in browsers, paired computers and what “this device” means to Elvin" aria-haspopup="dialog" aria-expanded="false" aria-controls="devices-panel">{{ icon("devices", "size-4") }}<span id="devices-count">1</span><span class="sr-only"> online - show your devices</span></button>
+        <button class="btn-icon relative" id="notif-button" data-action="toggle-notifications" aria-label="Notifications" title="Notifications - alerts, finished work and messages from Elvin">{{ icon("bell", "size-5") }}<span id="notif-count" class="count-badge hidden">0</span></button>
+        <button class="btn-icon max-sm:hidden" data-action="toggle-terminal" title="Terminal - live progress of the AI workers, models and devices (Ctrl+`)" aria-label="Terminal">{{ icon("terminal", "size-5") }}</button>
+        <button type="button" class="btn-icon" id="mute-button" data-action="toggle-mute" aria-label="Mute all sound" aria-pressed="false" title="Sound on / off for everything on this device: spoken replies, live talk, notification sounds, music and video (Alt+M)"><span data-sound="on">{{ icon("volume", "size-5") }}</span><span data-sound="off" class="hidden">{{ icon("volume-off", "size-5") }}</span></button>
+        <button class="btn-icon max-sm:hidden" data-action="toggle-theme" title="Light / dark" aria-label="Toggle theme"><span class="dark:hidden">{{ icon("moon", "size-5") }}</span><span class="hidden dark:inline">{{ icon("sun", "size-5") }}</span></button>
+      </div>
+    </header>
+    <div id="queue-banner" class="queue-banner hidden" role="status">
+      {{ icon("clock", "size-4") }}<span>The AI queue is full - send buttons re-enable automatically when a worker frees up.</span>
+    </div>
+
+    <main id="main" class="relative flex-1 min-h-0 overflow-auto {% block main_class %}{% endblock %}">
+      {% for message in get_flashed_messages() %}
+        <div class="m-4 alert alert-{{ message.category }}" role="status">{{ message.message }}</div>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+
+    <section id="terminal" class="terminal" aria-label="Terminal" data-open="false">
+      <div class="terminal-head">
+        <span class="flex items-center gap-2 font-medium">{{ icon("terminal", "size-4") }} Terminal <span class="text-ink-faint font-normal hidden sm:inline">live progress · workers · models · devices</span></span>
+        <div class="ml-auto flex items-center gap-1">
+          <select id="terminal-filter" class="input input-xs w-auto" aria-label="Filter" title="Show every line, or only steps, warnings or errors">
+            <option value="">all</option><option value="step">steps</option><option value="warn">warnings</option><option value="error">errors</option>
+          </select>
+          <button class="btn-ghost btn-xs" data-action="terminal-clear" title="Clear the lines shown here (Ctrl+L in the terminal) - the work itself is not affected">clear</button>
+          <button class="btn-icon" data-action="toggle-terminal" aria-label="Close terminal" title="Close the terminal (Ctrl+`)">{{ icon("x", "size-4") }}</button>
+        </div>
+      </div>
+      <div id="terminal-body" class="terminal-body" role="log" aria-live="polite"></div>
+      <form id="terminal-form" class="terminal-input" autocomplete="off">
+        <span class="text-accent">elvin@ace</span><span class="text-ink-faint">:~$</span>
+        <input title="Type a command and press Enter. “help” lists them" id="terminal-cmd" class="min-w-0 flex-1 self-stretch bg-transparent outline-none" placeholder="type help" spellcheck="false" aria-label="Terminal command">
+      </form>
+    </section>
+  </div>
+</div>
+
+<div id="notif-panel" class="popover hidden" role="dialog" aria-label="Notifications">
+  <div class="flex max-h-[calc(100dvh-4.5rem)] flex-col">
+    <div class="flex shrink-0 flex-wrap items-center gap-1 px-4 py-2.5 border-b border-line">
+      <span class="mr-auto font-semibold">Notifications</span>
+      <div class="flex" role="group" aria-label="Which notifications to show">
+        <button class="btn-ghost btn-xs aria-pressed:bg-brand-500/10 aria-pressed:text-ink" type="button" data-action="notif-filter" data-filter="" aria-pressed="true" title="Show every notification, the unread ones first">All</button>
+        <button class="btn-ghost btn-xs aria-pressed:bg-brand-500/10 aria-pressed:text-ink" type="button" data-action="notif-filter" data-filter="unread" aria-pressed="false" title="Show only what you have not opened yet">Unread</button>
+      </div>
+      <button class="btn-ghost btn-xs" type="button" data-action="notif-read-all" title="Mark every notification as read, on all your devices">mark all read</button>
+    </div>
+    {# both lists are filled by js/core/shell.js with core/list.js: a page at a time, more while scrolling #}
+    <section id="notif-waiting" class="hidden shrink-0 border-b border-line bg-warn/5" aria-labelledby="notif-waiting-title">
+      <h2 id="notif-waiting-title" class="px-4 pt-2 text-xs font-semibold text-warn" title="Elvin asked before doing these. Nothing happens until you decide.">Waiting for your decision</h2>
+      <div id="notif-waiting-list" class="max-h-[min(30dvh,10rem)] overflow-y-auto overscroll-contain scrollbar-thin pb-1"></div>
+    </section>
+    <div id="notif-list" class="min-h-0 max-h-[min(60dvh,34rem)] overflow-y-auto overscroll-contain scrollbar-thin"></div>
+  </div>
+</div>
+{% else %}
+<main id="main" class="relative min-h-dvh overflow-auto">{% block anon_content %}{% endblock %}</main>
+{% endif %}
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="dialog-root"></div>
+<script src="{{ static('vendor/socket.io.min.js') }}" nonce="{{ csp_nonce }}"></script>
+<script type="module" src="{{ static('js/core/boot.js') }}" nonce="{{ csp_nonce }}"></script>
+{% if current_user %}{# every content picture opens in the full-screen viewer + editor (never a new tab) #}
+<script type="module" src="{{ static('js/core/photo-viewer.js') }}" nonce="{{ csp_nonce }}"></script>
+{% endif %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}memory{% endblock %}
+{% block content %}
+<div class="max-w-7xl mx-auto p-4 sm:p-6 space-y-6 animate-rise" id="memory-root" data-scope-hours="{{ scope_hours }}">
+  <div class="flex flex-wrap items-end gap-3">
+    <div class="min-w-0">
+      <h2 class="text-xl font-semibold flex items-center gap-2">{{ icon("brain", "size-5 text-brand-400") }} Memory</h2>
+      <p class="text-sm text-ink-muted">Your cognitive profile - what Elvin learned about you, by category. Stored encrypted on this computer, searchable by meaning.</p>
+    </div>
+    <div class="ml-auto flex flex-wrap gap-2">
+      <button class="btn btn-sm" id="reveal-toggle" type="button" aria-pressed="false" title="Show or hide sensitive memories (health)">{{ icon("lock", "size-4") }} <span>Reveal sensitive</span></button>
+      <button title="Find every memory about a topic and choose what Elvin forgets" class="btn btn-sm" id="forget-btn" type="button">{{ icon("trash", "size-4") }} Forget everything about…</button>
+      <button title="Tell Elvin something it should remember" class="btn btn-primary btn-sm" id="add-btn" type="button">{{ icon("plus", "size-4") }} Add memory</button>
+    </div>
+  </div>
+
+  <p class="text-[11.5px] text-ink-faint leading-snug">Disclaimer: memories are detected automatically from what you write and can be wrong or out of date - edit or delete anything that is not right. Emotional states and health notes are kept only to help you gently; Elvin is not a doctor or therapist and this page is not a diagnosis.</p>
+
+  <!-- semantic search -->
+  <section class="card p-4 space-y-3" aria-labelledby="search-title">
+    <h3 id="search-title" class="sr-only">Search memories</h3>
+    <form id="search-form" class="flex flex-wrap items-center gap-2" autocomplete="off">
+      <div class="relative flex-1 min-w-[14rem]">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint">{{ icon("search", "size-4") }}</span>
+        <input id="search-q" class="input pl-9" type="search" maxlength="300" placeholder="Search by meaning - e.g. “what music relaxes me”" aria-label="Search memories">
+      </div>
+      <select id="search-kind" class="input w-auto" aria-label="Category">
+        <option value="">all categories</option>
+        {% for k in kinds %}<option value="{{ k.kind }}">{{ k.label }}</option>{% endfor %}
+      </select>
+      <label class="flex items-center gap-1.5 text-sm text-ink-muted"><input title="Leave out memories that are no longer true" type="checkbox" id="search-active" class="accent-brand-500"> still valid only</label>
+      <button title="Search your memories by meaning" class="btn btn-sm" type="submit">Search</button>
+    </form>
+    <div id="search-results" class="hidden space-y-1.5" aria-live="polite"></div>
+  </section>
+
+  <!-- mood + stats -->
+  <section class="grid gap-3 md:grid-cols-3" aria-label="Summary">
+    <div class="card p-4 md:col-span-2 flex items-start gap-4">
+      <div class="size-12 shrink-0 rounded-2xl grid place-items-center bg-surface-2" id="mood-icon">{{ icon("heart", "size-6 text-ink-faint") }}</div>
+      <div class="min-w-0">
+        <div class="label">Current mood (scope memory)</div>
+        <div class="text-lg font-semibold" id="mood-label">–</div>
+        <div class="text-xs text-ink-muted" id="mood-sub">Nothing noted in the last {{ scope_hours }} hours.</div>
+      </div>
+    </div>
+    <div class="card p-4 grid grid-cols-3 gap-2 text-center">
+      <div><div class="text-xl font-semibold tabular-nums" id="stat-total">–</div><div class="text-[11px] text-ink-muted">memories</div></div>
+      <div><div class="text-xl font-semibold tabular-nums" id="stat-pinned">–</div><div class="text-[11px] text-ink-muted">pinned</div></div>
+      <div><div class="text-xl font-semibold tabular-nums" id="stat-care">–</div><div class="text-[11px] text-ink-muted">handle with care</div></div>
+    </div>
+  </section>
+
+  <!-- emotional timeline -->
+  <section class="card p-4 space-y-4" aria-labelledby="emo-title">
+    <div class="flex flex-wrap items-center gap-2">
+      <h3 id="emo-title" class="font-semibold mr-auto">Emotional state timeline</h3>
+      <span class="badge badge-brand" id="emo-active">– active</span>
+      <span class="badge" id="emo-expired">– expired</span>
+      <span class="badge" id="emo-invalid">– invalidated</span>
+    </div>
+    <p class="text-sm text-ink-muted">Each feeling you mention is a <strong>scope memory</strong>: it is valid for {{ scope_hours }} hours and is what “tell me what to do today” relies on. When your mood improves in <em>any</em> chat, the open negative states are <strong>invalidated</strong> - the reason and the chat are recorded below - so Elvin never acts on a mood that is no longer true.</p>
+    <figure>
+      <figcaption class="text-xs text-ink-muted mb-1">Valence of each state over the last 7 days (−1 negative · +1 positive)</figcaption>
+      <div class="relative h-48"><canvas id="emo-chart" role="img" aria-label="Emotional valence over time"></canvas></div>
+    </figure>
+    <div id="emo-list" class="divide-y divide-line"></div>
+  </section>
+
+  <!-- profile -->
+  <section class="space-y-3" aria-labelledby="profile-title">
+    <div class="flex flex-wrap items-center gap-2">
+      <h3 id="profile-title" class="font-semibold mr-auto">Your profile by category</h3>
+      <button title="Back to all categories" class="btn-ghost btn-xs hidden" id="back-to-grid" type="button">← all categories</button>
+    </div>
+    <div id="category-grid" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"></div>
+    <div id="category-detail" class="card p-4 space-y-3 hidden animate-rise">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="min-w-0 mr-auto"><h4 class="font-semibold" id="detail-title">–</h4><p class="text-xs text-ink-muted" id="detail-desc"></p></div>
+        <select id="detail-status" class="input input-xs w-auto" aria-label="Filter">
+          <option value="all">all</option><option value="active">still valid</option><option value="expired">expired</option><option value="invalidated">invalidated</option><option value="pinned">pinned</option>
+        </select>
+      </div>
+      <div id="detail-list" class="divide-y divide-line"></div>
+    </div>
+  </section>
+
+  {% include "memory/_tables.html" %}
+
+  <!-- failure playbook (app/services/playbook.py): shown once its API answers -->
+  <section class="card p-4 space-y-3 hidden" id="playbook" aria-labelledby="playbook-title">
+    <div class="flex flex-wrap items-center gap-2">
+      <h3 id="playbook-title" class="font-semibold mr-auto">What Elvin does when something fails</h3>
+      <span class="text-xs text-ink-muted tabular-nums" id="playbook-stats"></span>
+    </div>
+    <p class="text-sm text-ink-muted">When a step fails, Elvin records the kind of failure and what fixed it. A fix that keeps working becomes a rule, and the rule is followed the next time - always with your approval where an action needs it. Rules hold no personal data. Switch one off if you don't want it.</p>
+    <div id="playbook-list" class="divide-y divide-line"></div>
+    <p class="text-[11.5px] text-ink-faint leading-snug">Disclaimer: these rules come from past outcomes on this computer. A fix that worked before can still fail, and a rule that stops working is paused by itself.</p>
+  </section>
+</div>
+
+<template id="kind-options">
+  {% for k in user_kinds %}<option value="{{ k }}">{% for x in kinds %}{% if x.kind == k %}{{ x.label }}{% endif %}{% endfor %}</option>{% endfor %}
+</template>
+{% endblock %}
+{% block scripts %}
+<script src="{{ static('vendor/chart.umd.min.js') }}" nonce="{{ csp_nonce }}"></script>
+<script type="module" src="{{ static('js/pages/memory.js') }}" nonce="{{ csp_nonce }}"></script>
+<script type="module" src="{{ static('js/pages/memory_tables.js') }}" nonce="{{ csp_nonce }}"></script>
+<script type="module" src="{{ static('js/pages/playbook.js') }}" nonce="{{ csp_nonce }}"></script>
+{% endblock %}

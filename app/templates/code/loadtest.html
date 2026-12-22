@@ -1,0 +1,161 @@
+{% extends "code/_base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block code_content %}
+<div id="lt-root" class="grid gap-4 xl:grid-cols-[minmax(0,430px)_minmax(0,1fr)]"
+     data-max-users="{{ lt_limits.users }}" data-max-rate="{{ lt_limits.spawn_rate }}"
+     data-min-duration="{{ lt_limits.duration_min }}" data-max-duration="{{ lt_limits.duration_max }}"
+     data-max-endpoints="{{ lt_limits.endpoints }}" data-max-weight="{{ lt_limits.weight }}"
+     data-max-presets="{{ lt_limits.presets }}">
+
+  <section class="card p-4 space-y-4 self-start" aria-labelledby="lt-form-title">
+    <div class="flex items-center gap-2">
+      <span class="text-brand-400">{{ icon("gauge", "size-5") }}</span>
+      <h3 id="lt-form-title" class="font-semibold">New load test</h3>
+      <span class="badge badge-brand">Locust · headless</span>
+    </div>
+
+    <form id="lt-form" class="space-y-3" autocomplete="off" novalidate>
+      <div>
+        <label class="label" for="lt-target">Target address</label>
+        <input title="The address of the server to test: this computer or your local network" id="lt-target" class="input mt-1 font-mono text-[13px]" placeholder="http://127.0.0.1:8000" maxlength="500" spellcheck="false" required>
+        <p class="mt-1 text-[11.5px] text-ink-faint">
+          {% if lt_limits.allow_public %}This computer, your LAN, or public servers (enabled with LOADTEST_ALLOW_PUBLIC).{% else %}This computer or your local network only. The app's own services (database, Redis, AI models, Elvin Ace itself) are always refused.{% endif %}
+        </p>
+      </div>
+      <div>
+        <label class="label" for="lt-name">Name <span class="text-ink-faint font-normal">(optional)</span></label>
+        <input title="A name to find this test again in the list of runs" id="lt-name" class="input mt-1" maxlength="120" placeholder="e.g. API smoke test">
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label class="label" for="lt-users">Users</label>
+          <input title="How many simulated visitors use the server at the same time" id="lt-users" class="input mt-1 tabular-nums" type="number" min="1" max="{{ lt_limits.users }}" step="1" value="10" required>
+        </div>
+        <div>
+          <label class="label" for="lt-rate">Spawn rate /s</label>
+          <input title="How many new simulated visitors start every second" id="lt-rate" class="input mt-1 tabular-nums" type="number" min="0.1" max="{{ lt_limits.spawn_rate }}" step="0.1" value="5" required>
+        </div>
+        <div>
+          <label class="label" for="lt-duration">Duration (s)</label>
+          <input title="How long the test runs, in seconds" id="lt-duration" class="input mt-1 tabular-nums" type="number" min="{{ lt_limits.duration_min }}" max="{{ lt_limits.duration_max }}" step="1" value="60" required>
+        </div>
+      </div>
+      <p class="text-[11.5px] text-ink-faint -mt-1">Up to {{ lt_limits.users }} users, {{ lt_limits.spawn_rate }} new users per second and {{ (lt_limits.duration_max // 60) }} minutes.</p>
+      <div class="grid grid-cols-2 gap-2 items-end">
+        <div>
+          <label class="label" for="lt-wait">Think time</label>
+          <select title="How long each visitor waits between two requests" id="lt-wait" class="input mt-1">
+            {% for key, label in lt_waits.items() %}<option value="{{ key }}" {{ 'selected' if key == 'short' else '' }}>{{ key | capitalize }} - {{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        <label class="flex items-center gap-2 text-[13px] text-ink-muted h-10">
+          <input title="Refuse servers with an invalid HTTPS certificate. Switch it off for self-signed test servers" id="lt-verify" type="checkbox" class="size-4 accent-brand-500" checked>
+          Check TLS certificates
+        </label>
+      </div>
+
+      <fieldset class="space-y-2">
+        <legend class="flex w-full flex-wrap items-center gap-x-2">
+          <span class="label">Endpoints</span>
+          <span class="text-[11.5px] text-ink-faint max-sm:order-last max-sm:basis-full">weight = share of the traffic</span>
+          <button title="Add another address of the server to the test" id="lt-add-ep" type="button" class="btn-ghost btn-xs ml-auto">{{ icon("plus", "size-3.5") }} Add endpoint</button>
+        </legend>
+        <div id="lt-endpoints" class="space-y-2"></div>
+      </fieldset>
+
+      <div class="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+        <select title="Fill in the form from saved settings" id="lt-preset" class="input h-8 text-xs flex-1 min-w-[9rem]" aria-label="Saved presets">
+          <option value="">Saved presets…</option>
+        </select>
+        <button title="Save the form's settings under a name" id="lt-save-preset" type="button" class="btn btn-sm">Save as preset</button>
+        <button title="Delete the chosen preset" id="lt-del-preset" type="button" class="btn-ghost btn-xs text-bad hidden">Delete preset</button>
+      </div>
+
+      <div class="flex gap-2">
+        <button title="Start the test. You confirm first that you may test this server" id="lt-start" type="submit" class="btn btn-primary flex-1">{{ icon("bolt", "size-4") }} Start load test</button>
+        <button title="Stop the running test. The numbers so far are kept" id="lt-stop" type="button" class="btn btn-danger hidden">{{ icon("stop", "size-4") }} Stop</button>
+      </div>
+    </form>
+
+    <div class="alert alert-warn text-[12.5px] leading-snug">
+      Only load-test systems you own or are explicitly authorised to test. A load test can slow down or crash the
+      target while it runs. Results are single measurements on this computer, not performance guarantees.
+    </div>
+  </section>
+
+  <section class="space-y-4 min-w-0" aria-label="Results">
+    <div id="lt-current" class="card p-4 space-y-4">
+      <div class="flex flex-wrap items-center gap-2">
+        <h3 class="font-semibold min-w-0 truncate" id="lt-cur-title">No load test yet</h3>
+        <span id="lt-cur-status"></span>
+        <span id="lt-cur-target" class="text-xs text-ink-faint font-mono truncate"></span>
+        <div class="ml-auto flex items-center gap-1.5">
+          <button title="Download the numbers per address as a CSV file" id="lt-cur-csv" type="button" class="btn-ghost btn-xs hidden">{{ icon("download", "size-3.5") }} Statistics CSV</button>
+          <button title="Download the numbers per second as a CSV file" id="lt-cur-hcsv" type="button" class="btn-ghost btn-xs hidden">{{ icon("download", "size-3.5") }} Time series CSV</button>
+        </div>
+      </div>
+      <div id="lt-cur-error" class="alert alert-error hidden" role="alert"></div>
+      <div>
+        <div class="h-1.5 rounded-full bg-surface-3 overflow-hidden" role="progressbar" aria-label="Load test progress" aria-valuemin="0" aria-valuemax="100" id="lt-progress">
+          <i class="block h-full bg-gradient-to-r from-brand-500 to-accent transition-all duration-500" id="lt-progress-bar"></i>
+        </div>
+        <div class="mt-1 flex flex-wrap justify-between gap-x-3 text-[11.5px] text-ink-faint tabular-nums"><span id="lt-elapsed"></span><span id="lt-config-line"></span></div>
+      </div>
+      <dl id="lt-kpis" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"></dl>
+
+      <div class="grid gap-4 lg:grid-cols-2">
+        <figure class="min-w-0">
+          <figcaption class="text-[13px] font-medium mb-1">Throughput <span class="text-ink-faint font-normal">(requests and failures per second)</span></figcaption>
+          <div class="relative h-52"><canvas id="lt-chart-rps" aria-label="Requests and failures per second over time" role="img"></canvas></div>
+        </figure>
+        <figure class="min-w-0">
+          <figcaption class="text-[13px] font-medium mb-1">Response time <span class="text-ink-faint font-normal">(median and 95th percentile, ms)</span></figcaption>
+          <div class="relative h-52"><canvas id="lt-chart-rt" aria-label="Median and 95th percentile response time over time" role="img"></canvas></div>
+        </figure>
+        <figure class="min-w-0 lg:col-span-2">
+          <figcaption class="text-[13px] font-medium mb-1">Active users</figcaption>
+          <div class="relative h-36"><canvas id="lt-chart-users" aria-label="Active simulated users over time" role="img"></canvas></div>
+        </figure>
+      </div>
+
+      <div>
+        <h4 class="text-[13px] font-medium mb-1.5">Per endpoint</h4>
+        <div class="overflow-x-auto rounded-xl border border-line">
+          <table class="data-table w-full text-[12.5px] tabular-nums">
+            <thead class="bg-surface-2/60 text-ink-muted text-left">
+              <tr>
+                <th title="The HTTP method of the request (GET reads, POST sends)" scope="col" class="px-2.5 py-1.5 font-medium">Method</th>
+                <th title="The tested address, or the name you gave it" scope="col" class="px-2.5 py-1.5 font-medium">Name</th>
+                <th title="How many requests were sent to this address" scope="col" class="px-2.5 py-1.5 font-medium text-right">Requests</th>
+                <th title="How many of them failed or answered with an error" scope="col" class="px-2.5 py-1.5 font-medium text-right">Failures</th>
+                <th title="Half of the requests were answered faster than this" scope="col" class="px-2.5 py-1.5 font-medium text-right">Median</th>
+                <th title="95 of 100 requests were answered faster than this" scope="col" class="px-2.5 py-1.5 font-medium text-right">p95</th>
+                <th title="99 of 100 requests were answered faster than this" scope="col" class="px-2.5 py-1.5 font-medium text-right">p99</th>
+                <th title="The slowest answer" scope="col" class="px-2.5 py-1.5 font-medium text-right">Max</th>
+                <th title="Requests answered per second, on average" scope="col" class="px-2.5 py-1.5 font-medium text-right">Req/s</th>
+              </tr>
+            </thead>
+            <tbody id="lt-endpoint-rows" class="divide-y divide-line"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="lt-failures" class="hidden">
+        <h4 class="text-[13px] font-medium mb-1.5 text-bad">Failures</h4>
+        <ul id="lt-failure-rows" class="space-y-1 text-[12.5px]"></ul>
+      </div>
+    </div>
+
+    <div class="card p-4">
+      <div class="flex items-center gap-2 mb-2">
+        <h3 class="font-semibold">Runs</h3>
+        <span class="text-[11.5px] text-ink-faint">the last 100 per project are kept</span>
+      </div>
+      <div id="lt-runs" class="divide-y divide-line"></div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block code_scripts %}
+<script src="{{ static('vendor/chart.umd.min.js') }}" nonce="{{ csp_nonce }}"></script>
+<script type="module" src="{{ static('js/pages/code-loadtest.js') }}" nonce="{{ csp_nonce }}"></script>
+{% endblock %}

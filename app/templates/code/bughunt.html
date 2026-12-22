@@ -1,0 +1,52 @@
+{#
+  code/bughunt.html - Bug Hunt: rule-based pre-scan + AI review in parallel chunks, findings with filters, CSV.
+  Context: project, tabs, active_tab, disclaimer (code/_base.html) + routes [{value,label}], limits {...}.
+#}
+{% extends "code/_base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block code_content %}
+<div class="grid gap-4 lg:grid-cols-[340px_minmax(0,1fr)] items-start">
+  <section class="space-y-4 min-w-0">
+    <form id="hunt-form" class="card p-4 space-y-3 animate-rise" autocomplete="off">
+      <h3 class="font-semibold flex items-center gap-2">{{ icon("scan", "size-4") }} New bug hunt</h3>
+      <p class="text-[13px] text-ink-muted leading-snug">A rule-based pre-scan (secrets, eval/exec, SQL built from strings, <code>shell=True</code>, weak crypto, path traversal, unsafe deserialization, XSS sinks…) runs first; then the AI reviews the code in parallel chunks.</p>
+      <div>
+        <label class="label" for="hunt-folder">Folder <span class="text-ink-faint font-normal">(optional)</span></label>
+        <input title="Look only in this folder of the project, e.g. src. Empty = the whole project" id="hunt-folder" class="input mt-1" placeholder="e.g. src - empty = whole project" maxlength="400" spellcheck="false">
+      </div>
+      <label class="flex items-center gap-2 text-sm cursor-pointer select-none">
+        <input title="After the fast rules the AI also reads the code in pieces: slower, finds more" type="checkbox" id="hunt-ai" class="size-4 accent-[#7c5cff]" checked>
+        AI review (reads the code in chunks)
+      </label>
+      <div>
+        <label class="label" for="hunt-route">AI model</label>
+        <select title="Which AI model reviews the code" id="hunt-route" class="input mt-1">
+          {% for r in routes if not r.cloud %}<option value="{{ r.value }}">{{ r.label }}</option>{% endfor %}
+          {% set cloud = routes | selectattr("cloud") | list %}
+          {% if cloud %}<optgroup label="Cloud reviewers (optional)">
+            {% for r in cloud %}<option value="{{ r.value }}" data-cloud="1" data-company="{{ r.company }}" data-host="{{ r.host }}">{{ r.label }}</option>{% endfor %}
+          </optgroup>{% endif %}
+        </select>
+      </div>
+      <label id="hunt-cloud-consent" class="hidden alert alert-warn items-start gap-2 text-[12.5px] leading-snug cursor-pointer">
+        <input title="Needed for a cloud model: your code is sent to that company" type="checkbox" id="hunt-cloud-ok" class="size-4 mt-0.5 shrink-0 accent-[#7c5cff]">
+        <span>Send the reviewed source files to <strong id="hunt-cloud-host">the cloud provider</strong> for <em>this</em> run only. They leave this computer and are processed under that provider's terms; local models never send code anywhere.</span>
+      </label>
+      <button title="Start looking for bugs. Nothing in the project is changed" type="submit" id="hunt-start" class="btn btn-primary w-full" data-ai-send data-title="Start a bug hunt">{{ icon("scan", "size-4") }} Start bug hunt</button>
+      <p class="text-[11.5px] text-ink-faint leading-snug">Rules scan up to {{ limits.files }} files / {{ limits.mb }} MB. The AI reviews the {{ limits.llm_files }} most important source files (max {{ limits.llm_mb }} MB), {{ limits.parallel }} chunks at a time. Up to {{ limits.findings }} findings per run; the last {{ limits.kept }} runs are kept.</p>
+    </form>
+    <div class="card p-2 animate-rise">
+      <div class="flex items-center gap-2 px-2 py-1.5">
+        <span class="text-sm font-medium">Runs</span>
+        <span class="ml-auto text-[11px] text-ink-faint">live on every device</span>
+      </div>
+      <div id="hunt-runs" class="space-y-1 max-h-[60vh] overflow-y-auto scrollbar-thin"></div>
+    </div>
+  </section>
+  <section id="hunt-detail" class="card p-4 min-w-0 animate-rise" aria-live="polite">
+    <div class="empty">{{ icon("scan", "size-8") }}<span>Pick a run or start a new bug hunt.</span></div>
+  </section>
+</div>
+<p class="text-[11.5px] text-ink-faint leading-snug">Bug Hunt findings can be wrong or incomplete - automated rules and AI miss real problems and report false alarms. This is not a security audit. Only scan code you own or are authorised to review.</p>
+{% endblock %}
+{% block code_scripts %}<script type="module" src="{{ static('js/pages/code-bughunt.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

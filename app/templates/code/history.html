@@ -1,0 +1,36 @@
+{% extends "code/_base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block code_actions %}
+<label class="flex items-center gap-2 text-xs text-ink-muted mr-1 cursor-pointer select-none" title="Version history: a timestamped, hash-chained version after every save and approved step">
+  <input title="Keep a version after every save and every approved step of this project" type="checkbox" id="history-toggle" role="switch" class="size-4 accent-brand-500" checked disabled aria-label="Version history on or off"> Version history
+</label>
+<button title="Save the project's current state as a version you can come back to" type="button" id="btn-snapshot" class="btn btn-sm">{{ icon("plus", "size-4") }} Save point</button>
+<button title="Check that no saved version was changed: each one carries the fingerprint of the one before" type="button" id="btn-verify" class="btn btn-primary btn-sm">{{ icon("shield", "size-4") }} Verify the chain</button>
+{% endblock %}
+{% block code_content %}
+<div id="history-off" class="hidden alert alert-info space-y-1" role="status"></div>
+<div class="grid gap-4 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
+  <section class="card p-3 space-y-2 min-w-0">
+    <div class="flex items-center gap-2">
+      <h3 class="font-medium text-sm">Versions</h3>
+      <span id="version-total" class="text-[11px] text-ink-faint"></span>
+    </div>
+    <p class="text-[11.5px] text-ink-faint">Every save, approved step and restore is a timestamped version: content-addressed blobs + a manifest in the database and on disk, hash-chained to the one before. Pick two to compare.</p>
+    <div id="verify-result" class="hidden"></div>
+    <div id="versions" class="space-y-1 max-h-[65vh] overflow-y-auto scrollbar-thin" role="list"></div>
+  </section>
+  <section class="card p-3 min-w-0 space-y-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <h3 class="font-medium text-sm">Compare</h3>
+      <span id="compare-label" class="text-xs text-ink-muted">Select a version (A), then another one or “current files” (B).</span>
+      <div class="ml-auto flex gap-1">
+        <button title="Compare version A with the files as they are now" type="button" id="btn-vs-current" class="btn-ghost btn-xs" disabled>A ↔ current files</button>
+        <button title="Put the project's files back to version A (asks first)" type="button" id="btn-restore" class="btn btn-sm" disabled>{{ icon("clock", "size-4") }} Restore A</button>
+      </div>
+    </div>
+    <div id="diff-summary" class="text-xs text-ink-muted"></div>
+    <div id="diff"></div>
+  </section>
+</div>
+{% endblock %}
+{% block code_scripts %}<script type="module" src="{{ static('js/pages/code-history.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

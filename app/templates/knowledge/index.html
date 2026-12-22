@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}knowledge{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-5" id="knowledge-page" data-max-items="{{ max_items }}">
+  <div class="flex flex-wrap items-start gap-3 animate-rise">
+    <div class="min-w-0">
+      <h2 class="text-xl font-semibold flex items-center gap-2">{{ icon("shield", "size-5 text-brand-400") }} Knowledge</h2>
+      <p class="text-sm text-ink-muted max-w-2xl">Techniques Elvin Ace has learned - scams, manipulation, phishing, spam and more - with where each one came from and how much it is trusted. The e-mail and social guards and the scam checker use the active ones.</p>
+    </div>
+    <div class="ml-auto flex flex-wrap gap-2">
+      <button title="Describe a trick or pattern, so the mail and social guards recognise it" class="btn btn-primary btn-sm" id="teach-btn" type="button">{{ icon("plus", "size-4") }} Teach a technique</button>
+    </div>
+  </div>
+
+  <div id="pending-banner" class="alert alert-info hidden" role="status"></div>
+
+  <div class="grid gap-5 lg:grid-cols-[1fr_320px]">
+    <section class="space-y-3 min-w-0" aria-labelledby="items-title">
+      <div class="flex flex-wrap items-center gap-2">
+        <h3 id="items-title" class="font-semibold mr-2">Techniques</h3>
+        <div class="relative">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint">{{ icon("search", "size-4") }}</span>
+          <input title="Find techniques by meaning, not only by exact words" id="k-search" class="input pl-9 h-9 w-56" placeholder="Search (semantic)" aria-label="Search knowledge" maxlength="300">
+        </div>
+        <select title="Active techniques are used, pending ones wait for your review, rejected ones are ignored" id="k-status" class="input h-9 w-auto" aria-label="Status">
+          <option value="">All statuses</option>
+          <option value="active">Active</option>
+          <option value="pending">Pending review</option>
+          <option value="rejected">Rejected</option>
+        </select>
+        <select title="Where the technique comes from" id="k-source" class="input h-9 w-auto" aria-label="Source">
+          <option value="">All sources</option>
+          <option value="builtin">Built-in</option>
+          <option value="trusted_feed">Trusted feed</option>
+          <option value="user">Taught by you</option>
+          <option value="ai">AI-inferred</option>
+        </select>
+      </div>
+      <div id="k-domains" class="flex flex-wrap gap-1.5" aria-label="Domains"></div>
+      <div id="k-list" class="space-y-2.5"></div>
+    </section>
+
+    <aside class="space-y-3" aria-labelledby="test-title">
+      <div class="card p-4 space-y-3">
+        <h3 id="test-title" class="font-semibold flex items-center gap-2">{{ icon("scan", "size-4 text-brand-400") }} Test a message</h3>
+        <p class="text-xs text-ink-muted">Paste an e-mail, chat message or post to see which known techniques it matches (regex patterns + phrases + semantic similarity).</p>
+        <textarea title="Paste a message to see which known techniques it matches. It is only read, nothing is opened" id="test-text" class="input min-h-[120px] py-2" maxlength="20000" placeholder="e.g. Your account will be suspended within 24 hours - verify now: http://bit.ly/…" aria-label="Message to test"></textarea>
+        <button title="Compare the text with everything Elvin learned" id="test-btn" class="btn btn-sm w-full" type="button">{{ icon("search", "size-4") }} Check</button>
+        <div id="test-results" class="space-y-2"></div>
+      </div>
+      <div class="card p-4 text-xs text-ink-muted space-y-2">
+        <div class="font-medium text-ink">How items become active</div>
+        <ul class="list-disc pl-4 space-y-1">
+          <li><strong>Built-in</strong> techniques are active from the start.</li>
+          <li><strong>Trusted feeds</strong> (e.g. {{ trusted_sources[:4] | join(", ") }}) are active when trust ≥ 0.7.</li>
+          <li><strong>Taught in chat</strong> become active after you confirm the dialog; items you add here are active at once.</li>
+          <li><strong>AI-inferred</strong> items wait for your review.</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  <div class="alert alert-warn text-xs leading-relaxed" role="note">
+    <strong>Disclaimer:</strong> matches are heuristic scores, not proof that a person is lying or a message is a scam. They help the guards flag messages for you; nothing is blocked or deleted without your approval. When money, accounts or safety are involved, verify through an official channel.
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ static('js/pages/knowledge.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

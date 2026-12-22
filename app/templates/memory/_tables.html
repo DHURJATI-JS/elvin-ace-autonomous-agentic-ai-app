@@ -1,0 +1,46 @@
+{# The "Tables" section of the Memory page (app/routers/data_tables.py, static/js/pages/memory_tables.js). #}
+{% from "macros/icons.html" import icon %}
+<section class="card p-4 space-y-3 scroll-mt-20" id="tables" aria-labelledby="tables-title">
+  <div class="flex flex-wrap items-center gap-2">
+    <h3 id="tables-title" class="font-semibold mr-auto flex items-center gap-2">{{ icon("sheet", "size-4 text-brand-400") }} Tables <span class="badge tabular-nums" id="tables-count" title="Number of stored tables">–</span></h3>
+    <button class="btn btn-sm" id="tables-back" type="button" hidden title="Back to the list of all tables">← all tables</button>
+    <button class="btn btn-sm" id="tables-upload" type="button" title="Store a CSV or Excel file as a table; it is checked for viruses first">{{ icon("upload", "size-4") }} Upload a sheet</button>
+    <input id="tables-file" type="file" accept=".csv,.tsv,.xlsx" hidden aria-label="Spreadsheet to store as a table">
+  </div>
+
+  <!-- the list -->
+  <div id="tables-list-view" class="space-y-2">
+    <p class="text-sm text-ink-muted">Data you asked Elvin to keep. Say “store my monthly budget: rent 500, food 300” in any chat, or attach a sheet and say “save this as a table”. Every chat can use these tables: “what did I spend on food in March?”</p>
+    <div id="tables-list" class="divide-y divide-line"></div>
+  </div>
+
+  <!-- one table -->
+  <div id="table-view" class="space-y-3" hidden>
+    <div class="flex flex-wrap items-start gap-2">
+      <div class="min-w-0 mr-auto">
+        <h4 class="font-semibold break-words" id="table-name">–</h4>
+        <p class="text-xs text-ink-muted break-words" id="table-about"></p>
+      </div>
+      <button class="btn btn-xs" id="table-rename" type="button" title="Give this table another name">{{ icon("edit", "size-3.5") }} Rename</button>
+      <a class="btn btn-xs" id="table-export" href="#" download title="Download this table as a CSV file">{{ icon("download", "size-3.5") }} CSV</a>
+      <button class="btn btn-xs text-bad" id="table-delete" type="button" title="Delete this table and all of its rows">{{ icon("trash", "size-3.5") }} Delete</button>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <input id="table-filter" class="input input-xs w-full sm:w-64" type="search" maxlength="200" placeholder="Filter rows" aria-label="Filter rows" title="Show only rows that contain this text">
+      <button class="btn btn-xs" id="table-add-row" type="button" title="Add a row to this table">{{ icon("plus", "size-3.5") }} Add row</button>
+      <span class="text-xs text-ink-faint">Select a value to change it. Select a heading to sort.</span>
+    </div>
+    <div class="overflow-x-auto rounded-xl border border-line" id="table-scroll" tabindex="0" role="region" aria-labelledby="table-name">
+      <table class="data-table w-full text-sm">
+        <thead id="table-head" class="bg-surface-2 text-left text-xs text-ink-muted"></thead>
+        <tbody id="table-body" class="divide-y divide-line"></tbody>
+      </table>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-xs text-ink-muted tabular-nums mr-auto" id="table-range" aria-live="polite"></span>
+      <button class="btn btn-xs" id="table-prev" type="button" title="Show the rows before these">Previous</button>
+      <button class="btn btn-xs" id="table-next" type="button" title="Show the next rows">Next</button>
+    </div>
+  </div>
+  <p class="text-[11.5px] text-ink-faint leading-snug">Disclaimer: tables are stored encrypted on this computer. Amounts are kept as you gave them and are not financial advice; check a total before you rely on it. Deleting a table cannot be undone.</p>
+</section>

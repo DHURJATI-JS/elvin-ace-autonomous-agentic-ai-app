@@ -1,0 +1,147 @@
+{#
+  Macros of the public pages (no login needed): the brand mark, the short disclaimer, a few extra glyphs and the
+  "how it works" SVG diagram of the sign-in page. Colours come from CSS classes (app/static/src/tailwind.css,
+  "public pages" section) so dark and light themes both work; no style="" attributes (strict CSP).
+#}
+{% from "macros/icons.html" import icon %}
+
+{# Icons that macros/icons.html does not have; any other name falls back to icon(). #}
+{% macro glyph(name, cls="size-5") -%}
+{%- set p = {
+  "book": '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 7.5h6"/>',
+  "check-circle": '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9"/>',
+  "alert-circle": '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>',
+  "arrow-right": '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  "arrow-up-right": '<path d="M7 17 17 7M9 7h8v8"/>',
+  "gauge-fast": '<path d="M12 14l4.5-4.5"/><path d="M3.5 18a10 10 0 1 1 17 0"/><path d="M12 6v1.5M6.3 8.3l1 1M17.7 8.3l-1 1"/>',
+  "users": '<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 4a3 3 0 0 1 0 6M21 20a6 6 0 0 0-4-5.6"/>',
+} -%}
+{%- if name in p -%}
+<svg class="{{ cls }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ p[name] | safe }}</svg>
+{%- else -%}{{ icon(name, cls) }}{%- endif -%}
+{%- endmacro %}
+
+{% macro brand(href="/auth/login") -%}
+<a title="Elvin Ace - to the start page" href="{{ href }}" class="pub-brand" aria-label="Elvin Ace - home"><span class="logo-orb" aria-hidden="true"></span><span>Elvin <span class="pub-gradient">Ace</span></span></a>
+{%- endmacro %}
+
+{# The short disclaimer every public page shows (the full text is /legal). #}
+{% macro short_disclaimer(link=true, cls="") -%}
+<p class="pub-disclaimer {{ cls }}" role="note"><strong class="font-semibold text-ink">Disclaimer:</strong> AI can be wrong - check important facts. Risky actions always ask for your approval. Elvin Ace is provided "as is", with no warranty and no liability{% if link %} - <a title="Disclaimer and terms of use" href="/legal" class="pub-link">read the full terms</a>{% endif %}.</p>
+{%- endmacro %}
+
+{# ------------------------------------------------------------------ how it works (sign-in page) #}
+{%- macro _hw_node(x, y, w, node, gid, compact=false) -%}
+{%- set top = 78 if compact else 96 -%}
+{%- set step = 24 if compact else 28 -%}
+{%- set items = node.short if (compact and node.short) else node.rows -%}
+{%- set h = top + step * ((items | length) - 1) + (16 if compact else 22) -%}
+<g class="hw-node hw-{{ node.tone }}" transform="translate({{ x }} {{ y }})">
+  {% if node.hub %}
+  <rect class="hw-hub-card" width="{{ w }}" height="{{ h }}" rx="20" stroke="url(#{{ gid }}-hub)"/>
+  <circle class="hw-orb" cx="37" cy="37" r="17" fill="url(#{{ gid }}-orb)"/>
+  <circle class="hw-orb-ring" cx="37" cy="37" r="22"/>
+  {% elif compact %}
+  <rect class="hw-card" width="{{ w }}" height="{{ h }}" rx="16"/>
+  <rect class="hw-icon-bg" x="12" y="14" width="30" height="30" rx="9"/>
+  <g class="hw-icon" transform="translate(17 19) scale(.8333)" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">{{ node.path | safe }}</g>
+  {% else %}
+  <rect class="hw-card" width="{{ w }}" height="{{ h }}" rx="18"/>
+  <rect class="hw-icon-bg" x="18" y="18" width="38" height="38" rx="12"/>
+  <g class="hw-icon" transform="translate(25 25)" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{{ node.path | safe }}</g>
+  {% endif %}
+  {% if compact %}
+  <text class="hw-title-sm" x="50" y="31">{{ node.title }}</text>
+  <text class="hw-sub-sm" x="50" y="46">{{ node.short_sub }}</text>
+  <path class="hw-rule" d="M12 {{ top - 20 }}H{{ w - 12 }}"/>
+  {% else %}
+  <text class="hw-title" x="68" y="34">{{ node.title }}</text>
+  <text class="hw-sub" x="68" y="53">{{ node.sub }}</text>
+  <path class="hw-rule" d="M18 {{ top - 24 }}H{{ w - 18 }}"/>
+  {% endif %}
+  {% for item in items %}
+  {% set baseline = top + step * loop.index0 %}
+  <circle class="hw-dot" cx="{{ 20 if compact else 28 }}" cy="{{ baseline - 4 }}" r="{{ 2.5 if compact else 3 }}"/>
+  <text class="{{ 'hw-item-sm' if compact else 'hw-item' }}" x="{{ 30 if compact else 42 }}" y="{{ baseline }}">{{ item }}</text>
+  {% endfor %}
+</g>
+{%- endmacro -%}
+
+{%- macro _hw_link(d, tone, label, lx, ly) -%}
+{%- set lw = ((label | length) * 6.3 + 24) | round(0) -%}
+<path class="hw-wire" d="{{ d }}"/>
+<path class="hw-flow hw-flow-{{ tone }}" d="{{ d }}" pathLength="100"/>
+<path class="hw-flow hw-flow-{{ tone }} hw-flow-back" d="{{ d }}" pathLength="100"/>
+<g transform="translate({{ lx }} {{ ly }})">
+  <rect class="hw-pill" x="{{ -lw / 2 }}" y="-11.5" width="{{ lw }}" height="23" rx="11.5"/>
+  <text class="hw-pill-text" y="4" text-anchor="middle">{{ label }}</text>
+</g>
+{%- endmacro -%}
+
+{%- macro _hw_defs(gid) -%}
+<defs>
+  <linearGradient id="{{ gid }}-hub" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#7c5cff"/><stop offset=".55" stop-color="#22d3ee"/><stop offset="1" stop-color="#ec4899"/>
+  </linearGradient>
+  <linearGradient id="{{ gid }}-orb" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#7c5cff"/><stop offset=".5" stop-color="#22d3ee"/><stop offset="1" stop-color="#ec4899"/>
+  </linearGradient>
+  <radialGradient id="{{ gid }}-glow">
+    <stop offset="0" stop-color="#7c5cff" stop-opacity=".34"/><stop offset=".55" stop-color="#22d3ee" stop-opacity=".10"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+  </radialGradient>
+</defs>
+{%- endmacro -%}
+
+{#
+  The diagram: devices <-> Elvin Ace <-> local models / GPU, and Elvin Ace <-> data & security. Two drawings of the
+  same picture: a wide one from the xl breakpoint up, a tall one (360 wide) below - text in an SVG does not wrap,
+  and a single wide drawing would shrink to unreadable text on a phone. Each is one role="img" with a title and a
+  description; the numbered steps next to it say the same in plain text.
+#}
+{% macro how_diagram() -%}
+{%- set nodes = {
+  "devices": {"title": "Your devices", "sub": "up to 10 signed in at once", "short_sub": "browser · agents", "tone": "violet",
+              "path": '<rect x="2" y="4" width="14" height="10" rx="2"/><path d="M6 18h6"/><rect x="17" y="8" width="5" height="12" rx="1"/>',
+              "rows": ["Phones & tablets", "Laptops & desktops", "Device agents · Win, Mac, Linux", "Browser extension (MV3)"],
+              "short": []},
+  "hub": {"title": "Elvin Ace", "sub": "FastAPI, on your own PC", "tone": "brand", "hub": true,
+          "rows": ["Planner · ~110 tools", "22 built-in skills", "Approvals for risky steps", "Failsafe queue · 4 workers", "Live sync to every device"]},
+  "models": {"title": "Local models", "sub": "your GPU, shared on demand", "short_sub": "your GPU", "tone": "cyan",
+             "path": '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+             "rows": ["Gemma 3 12B · thinks", "Qwen3-Coder 30B · codes", "FLUX.2 9B · paints", "ACE-Step 1.5 · composes", "Whisper + Chatterbox · speak", "Qwen3-Embedding 8B · remembers"],
+             "short": ["Gemma 3 12B", "Qwen3-Coder 30B", "FLUX.2 9B", "ACE-Step 1.5", "Whisper · Chatterbox", "Qwen3-Embedding 8B"]},
+  "data": {"title": "Data & security", "sub": "everything stays on your PC", "short_sub": "on your PC", "tone": "emerald",
+           "path": '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+           "rows": ["PostgreSQL 17 + pgvector", "AES-256-GCM encryption at rest", "ClamAV scan on every file", "Redis Streams job queue", "Versioned workspace files"],
+           "short": ["PostgreSQL + pgvector", "AES-256-GCM at rest", "ClamAV on every file", "Redis Streams queue", "Versioned workspace"]},
+} -%}
+{%- set link_text = "HTTPS" if tls_enabled else "your home network (HTTPS is off)" -%}
+{%- set link_label = "HTTPS · live sync" if tls_enabled else "LAN · live sync" -%}
+{%- set desc = "Your phones, computers, paired device agents and the browser extension connect to Elvin Ace over " ~ link_text ~ " with live sync. Elvin Ace runs on your own PC: it plans the work with about 110 tools and 22 skills and asks before risky steps. It hands your GPU to local models - Gemma, Qwen3-Coder, FLUX.2, ACE-Step, Whisper, Chatterbox and Qwen3-Embedding - and keeps your data in PostgreSQL with pgvector, encrypted with AES-256-GCM and virus-scanned with ClamAV." -%}
+<svg class="hw-svg hidden xl:block" viewBox="0 0 1200 520" role="img" aria-labelledby="hww-title hww-desc">
+  <title id="hww-title">How Elvin Ace works</title>
+  <desc id="hww-desc">{{ desc }}</desc>
+  {{ _hw_defs("hww") }}
+  <circle class="hw-glow" cx="600" cy="260" r="210" fill="url(#hww-glow)"/>
+  {{ _hw_link("M270 260H462", "violet", link_label, 366, 260) }}
+  {{ _hw_link("M738 222C826 222 826 135 914 135", "cyan", "GPU hand-over", 826, 178) }}
+  {{ _hw_link("M738 298C826 298 826 397 914 397", "emerald", "encrypted at rest", 826, 348) }}
+  {{ _hw_node(16, 159, 254, nodes.devices, "hww") }}
+  {{ _hw_node(462, 145, 276, nodes.hub, "hww") }}
+  {{ _hw_node(914, 6, 270, nodes.models, "hww") }}
+  {{ _hw_node(914, 282, 270, nodes.data, "hww") }}
+</svg>
+<svg class="hw-svg mx-auto block max-w-[420px] xl:hidden" viewBox="0 0 360 822" role="img" aria-labelledby="hwt-title hwt-desc">
+  <title id="hwt-title">How Elvin Ace works</title>
+  <desc id="hwt-desc">{{ desc }}</desc>
+  {{ _hw_defs("hwt") }}
+  <circle class="hw-glow" cx="180" cy="405" r="175" fill="url(#hwt-glow)"/>
+  {{ _hw_link("M180 210V290", "violet", link_label, 180, 250) }}
+  {{ _hw_link("M110 520C110 560 92 560 92 600", "cyan", "GPU hand-over", 98, 560) }}
+  {{ _hw_link("M250 520C250 560 268 560 268 600", "emerald", "encrypted at rest", 262, 560) }}
+  {{ _hw_node(8, 8, 344, nodes.devices, "hwt") }}
+  {{ _hw_node(8, 290, 344, nodes.hub, "hwt") }}
+  {{ _hw_node(8, 600, 168, nodes.models, "hwt", compact=true) }}
+  {{ _hw_node(184, 600, 168, nodes.data, "hwt", compact=true) }}
+</svg>
+{%- endmacro %}

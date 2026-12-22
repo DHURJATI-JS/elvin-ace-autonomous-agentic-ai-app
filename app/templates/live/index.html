@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{#
+  live/index.html - Live talk (hands-free voice conversation). Behaviour lives in js/pages/live.js.
+  js/live/approvals.js is loaded in <head> on purpose (unversioned, so js/pages/live.js imports the same module):
+  its approval listener must run before the shell's - see that file.
+#}
+{% block page_id %}live{% endblock %}
+{% block head %}<script type="module" src="{{ static('js/live/approvals.js', version=False) }}" nonce="{{ csp_nonce }}"></script>{% endblock %}
+{% block page_header %}<span class="flex items-center gap-2">{{ icon("mic", "size-4 text-brand-400") }} Live talk</span>{% endblock %}
+{% block content %}
+<div id="live-root" class="grid min-h-full grid-cols-1 lg:h-full lg:grid-cols-[minmax(0,1fr)_340px]" data-config='{{ config | tojson }}'>
+  <!-- ============================================================ stage -->
+  <section id="live-stage" class="relative flex min-h-[560px] flex-col overflow-hidden lg:min-h-0" aria-label="Live talk">
+    <canvas id="live-orb" class="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true"></canvas>
+
+    <div class="relative z-10 flex flex-wrap items-center gap-1.5 p-3">
+      <span class="badge" id="live-conn"><span class="pulse-dot" id="live-conn-dot" data-state="down"></span><span id="live-conn-text">offline</span></span>
+      <span class="badge" id="live-stt" title="Speech recognition">speech-to-text: …</span>
+      <span class="badge" id="live-tts" title="The AI's voice">voice: …</span>
+      <span class="badge badge-brand hidden" id="live-model"></span>
+      <a class="btn-ghost btn-xs ml-auto" href="/live/immersive" id="live-immersive" title="Immersive mode (WebXR / 3D)">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-2-2.5h-2L9 17H5a2 2 0 0 1-2-2z"/></svg>
+        <span>Immersive</span></a>
+    </div>
+
+    <p class="relative z-10 mx-auto max-w-2xl px-4 text-center text-[11.5px] leading-snug text-ink-faint" id="live-disclaimer">Disclaimer: speech recognition and AI answers can be wrong - check what was heard and said. Risky actions always ask for your approval (a spoken "cancel" can decline, never approve). The microphone is only on while a session runs.</p>
+
+    <!-- captions -->
+    <div class="pointer-events-none relative z-10 mt-auto flex flex-col items-center gap-2 px-6 pb-3 text-center">
+      <p class="min-h-5 max-w-3xl text-[13px] text-brand-400" id="live-user-caption" aria-live="polite"></p>
+      <p class="max-w-3xl text-[16px] leading-relaxed text-ink sm:text-[17px]" id="live-ai-caption" aria-live="polite"></p>
+    </div>
+
+    <!-- the 5-second voice Accept / Decline window (approvals of this conversation) -->
+    <div class="absolute left-1/2 top-24 z-20 hidden w-[min(540px,calc(100%-24px))] -translate-x-1/2" id="live-approval" role="alertdialog" aria-labelledby="live-approval-title" aria-describedby="live-approval-hint">
+      <div class="card overflow-hidden border-warn/40 shadow-2xl animate-pop">
+        <div class="flex items-start gap-3 p-4">
+          <svg class="size-14 shrink-0 -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
+            <circle cx="24" cy="24" r="20" fill="none" stroke-width="4" class="stroke-line"></circle>
+            <circle cx="24" cy="24" r="20" fill="none" stroke-width="4" class="stroke-warn" id="live-ring" stroke-dasharray="125.66" stroke-dashoffset="0"></circle>
+          </svg>
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="badge badge-warn" id="live-approval-risk">risk</span>
+              <span class="badge hidden" id="live-approval-kind"></span>
+            </div>
+            <h2 class="mt-1 font-semibold text-ink" id="live-approval-title">Approval needed</h2>
+            <p class="mt-1 line-clamp-3 text-[12.5px] text-ink-muted" id="live-approval-summary"></p>
+            <p class="mt-1.5 text-[11.5px] text-ink-faint" id="live-approval-hint">Say “cancel” to decline. The full approval opens in <span id="live-approval-seconds" class="tabular-nums">5</span> s.</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap justify-end gap-2 border-t border-line bg-surface-2/50 px-4 py-3">
+          <button title="See exactly what Elvin wants to do before you decide" type="button" class="btn btn-sm" id="live-approval-review">Details</button>
+          <button title="Do not allow this action" type="button" class="btn btn-sm" id="live-approval-decline">Decline</button>
+          <button title="Allow this action once" type="button" class="btn btn-primary btn-sm" id="live-approval-accept">Accept</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- controls -->
+    <div class="relative z-10 flex flex-col items-center gap-3 p-4">
+      <p class="text-[12.5px] text-ink-muted" id="live-state" role="status" aria-live="polite">Press start (or S) and allow the microphone</p>
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <button type="button" class="btn btn-sm" id="live-mute" disabled aria-pressed="false" title="Mute the microphone (M)">{{ icon("mic", "size-4") }} <span>Mute</span></button>
+        <button type="button" class="btn btn-sm hidden" id="live-ptt" disabled title="Hold to talk (or hold Space)">{{ icon("mic", "size-4") }} Hold to talk</button>
+        <button type="button" class="inline-grid size-16 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-accent text-white shadow-[0_10px_30px_-8px_rgb(124_92_255/.8)] transition active:scale-95" id="live-start" aria-label="Start live talk" title="Start / end live talk (S)">
+          <span id="live-start-on">{{ icon("mic", "size-7") }}</span><span id="live-start-off" class="hidden">{{ icon("stop", "size-7") }}</span>
+        </button>
+        <button type="button" class="btn btn-sm" id="live-stop" disabled title="Stop Elvin talking (Esc)">{{ icon("stop", "size-4") }} Stop</button>
+      </div>
+
+      <div class="flex w-[min(680px,100%)] flex-col items-center gap-1.5">
+        <div class="hidden flex-wrap justify-center gap-2" id="live-pictures" aria-label="Pictures for the AI" aria-live="polite"></div>
+        <p class="hidden items-center gap-2 text-[11.5px] text-ink-muted" id="live-picture-hint">
+          Sent with the next thing you say or type
+          <button title="Ask Elvin about the picture you attached" type="button" class="btn btn-primary btn-xs" id="live-ask" data-ai-send>Ask about it now</button>
+        </p>
+      </div>
+
+      <form class="flex w-[min(680px,100%)] items-center gap-1.5" id="live-type" autocomplete="off">
+        <button type="button" class="btn-icon shrink-0" id="live-camera" aria-label="Take a camera snapshot" title="Camera snapshot for the AI (C)">
+          <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        </button>
+        <button type="button" class="btn-icon shrink-0" id="live-screenshot" aria-label="Take a screenshot" title="Screenshot - annotate and redact before sending (Alt+Shift+S)">
+          <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+        <button type="button" class="btn-icon shrink-0" id="live-attach" aria-label="Attach a picture" title="Attach a picture (Alt+A) - or paste / drop one">{{ icon("paperclip", "size-5") }}</button>
+        <input title="Choose a file to show Elvin" type="file" id="live-file" class="hidden" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+        <input title="Type instead of speaking" class="input" id="live-text" placeholder="…or type to talk" maxlength="{{ config.limits.message_chars }}" aria-label="Type a message">
+        <button title="Send what you typed" type="submit" class="btn btn-primary shrink-0" id="live-send" data-ai-send aria-label="Send">{{ icon("send", "size-4") }}</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============================================================ side panel -->
+  <aside class="flex min-h-0 flex-col border-t border-line bg-surface-1/60 backdrop-blur lg:border-l lg:border-t-0" aria-label="Transcript and settings">
+    <div class="flex items-center gap-2 border-b border-line px-4 py-2.5">
+      <span class="text-sm font-semibold">Transcript</span>
+      <button type="button" class="btn-ghost btn-xs ml-auto" id="live-new" title="Start a new conversation (the old one stays in Chat)">New</button>
+      <a title="Read this conversation on the Chat page" class="btn-ghost btn-xs" href="/chat" id="live-open-chat">Open in chat →</a>
+    </div>
+    <ol class="min-h-[160px] flex-1 space-y-2 overflow-y-auto p-3 text-[13px] scrollbar-thin" id="live-log" aria-label="Transcript" aria-live="polite"></ol>
+    <div class="space-y-3 border-t border-line p-4 text-[13px]">
+      <label class="flex items-center justify-between gap-2"><span class="label">Microphone</span>
+        <select title="Open mic listens all the time. Push-to-talk listens only while you hold the button or Space" class="input input-xs w-auto" id="live-mode" aria-label="Microphone mode">
+          <option value="vad">Open mic (hands-free)</option>
+          <option value="ptt">Push-to-talk</option>
+        </select></label>
+      <label class="flex flex-col gap-1"><span class="label">Mic while Elvin speaks</span>
+        <select title="What the microphone does while Elvin speaks" class="input input-xs" id="live-duplex" aria-label="Microphone while Elvin speaks">
+          <option value="smart">Talk over Elvin (echo-filtered)</option>
+          <option value="ignore">Ignore every voice</option>
+          <option value="headphones">Headphones (instant interrupt)</option>
+        </select></label>
+      <div class="grid grid-cols-2 gap-2">
+        <label class="flex flex-col gap-1"><span class="label">AI voice</span>
+          <select title="Hear the answers, or only read them" class="input input-xs" id="live-voice-out" aria-label="AI voice">
+            <option value="on">Spoken</option>
+            <option value="off">Captions only</option>
+          </select></label>
+        <label class="flex flex-col gap-1"><span class="label">Effort</span>
+          <select title="How long Elvin may think before it answers" class="input input-xs" id="live-effort" aria-label="Effort">
+            {% for e in config.efforts %}<option value="{{ e }}" {{ 'selected' if e == 'medium' else '' }}>{{ e | capitalize }}</option>{% endfor %}
+          </select></label>
+      </div>
+      <label class="flex items-center justify-between gap-2"><span class="label">Character</span>
+        <select title="Who you talk to: Elvin or one of your characters" class="input input-xs w-auto max-w-[60%]" id="live-character" aria-label="Character"><option value="">Elvin (default)</option></select></label>
+      {% if not config.stt.available %}
+      <p class="alert alert-warn text-[12px]" role="status">Whisper turbo is offline ({{ config.stt.reason or "not configured" }}): live talk uses your browser's speech recognition where it has one (in Chrome / Edge that sends audio to the browser maker's online service), otherwise type.</p>
+      {% endif %}
+      {% if not config.kokoro.configured and not config.voice.available %}
+      <p class="alert alert-info text-[12px]" role="status">No server voice (Kokoro) is configured: replies are spoken with your browser's voice.</p>
+      {% endif %}
+      <p class="text-[11.5px] leading-relaxed text-ink-faint">Talk over Elvin to interrupt: it first gets quieter and stops once the transcript shows it was you, not its own voice through the speakers. On loudspeakers that still trigger it, pick “ignore every voice”; with headphones pick “headphones”. When the AI proposes an action you get 5 s to decline (say “cancel”), then the normal approval dialog asks.</p>
+      <p class="text-[11.5px] leading-6 text-ink-faint" id="live-keys"><kbd class="rounded border border-line bg-surface-2 px-1">S</kbd> start / end · <kbd class="rounded border border-line bg-surface-2 px-1">Esc</kbd> stop Elvin · <kbd class="rounded border border-line bg-surface-2 px-1">M</kbd> mute · <kbd class="rounded border border-line bg-surface-2 px-1">D</kbd> mic while Elvin speaks · <kbd class="rounded border border-line bg-surface-2 px-1">P</kbd> open mic / push-to-talk · hold <kbd class="rounded border border-line bg-surface-2 px-1">Space</kbd> to talk · <kbd class="rounded border border-line bg-surface-2 px-1">V</kbd> voice / captions · <kbd class="rounded border border-line bg-surface-2 px-1">C</kbd> camera · <kbd class="rounded border border-line bg-surface-2 px-1">Alt</kbd>+<kbd class="rounded border border-line bg-surface-2 px-1">A</kbd> picture · <kbd class="rounded border border-line bg-surface-2 px-1">Alt</kbd>+<kbd class="rounded border border-line bg-surface-2 px-1">Shift</kbd>+<kbd class="rounded border border-line bg-surface-2 px-1">S</kbd> screenshot · <kbd class="rounded border border-line bg-surface-2 px-1">/</kbd> type</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ static('js/pages/live.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

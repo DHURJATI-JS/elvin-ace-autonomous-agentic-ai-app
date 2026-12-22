@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}ai-models{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto p-4 sm:p-6 space-y-6 animate-rise" id="models-root">
+  <div>
+    <a title="Back to the settings" class="text-xs text-ink-muted hover:text-ink" href="/settings">← Settings</a>
+    <h2 class="text-xl font-semibold flex items-center gap-2">{{ icon("settings", "size-5 text-brand-400") }} AI models the assistant can command</h2>
+    <p class="text-sm text-ink-muted">Register other AI models and agents Elvin may delegate to - “ask Codex to…”, “have the local llama summarise…”, “compare with Gemini”. Nothing is registered by default.</p>
+  </div>
+  <p class="text-[11.5px] text-ink-faint leading-snug">Disclaimer: other AI models have their own terms, costs and mistakes. A prompt to a cloud API, a CLI on a device or a desktop app is sent only after you approve it (the dialog shows the exact prompt); local API models on this PC or your LAN answer without a dialog. API keys are stored encrypted and never shown again.</p>
+
+  <section id="registered" class="card p-5 space-y-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <h3 class="font-semibold">Registered models</h3>
+      <span class="text-xs text-ink-muted" id="models-count"></span>
+    </div>
+    <div id="models-list" class="divide-y divide-line"></div>
+  </section>
+
+  <section id="add" class="card p-5 space-y-3">
+    <h3 class="font-semibold" id="form-title">Add a model</h3>
+    <div class="flex flex-wrap gap-1.5" id="preset-list" aria-label="Quick-add presets"></div>
+    <form id="model-form" class="grid gap-3 sm:grid-cols-2" autocomplete="off">
+      <label class="label">Name<input title="The name you use in a chat, e.g. “ask codex to …”" class="input mt-1" name="name" maxlength="60" required placeholder="Codex"></label>
+      <label class="label">Aliases (comma separated)<input title="Other names that mean the same model, separated by commas" class="input mt-1" name="aliases" maxlength="400" placeholder="codex, openai codex"></label>
+      <label class="label sm:col-span-2">Good at<input title="What it is good at. Elvin reads this when it picks a model" class="input mt-1" name="description" maxlength="500" placeholder="What to ask it for - the AI reads this when it picks a model"></label>
+      <label class="label">Type
+        <select title="How Elvin reaches it: over the network, as a command on a device, or through a desktop app" class="input mt-1" name="kind">
+          <option value="api">API (OpenAI-compatible or Anthropic)</option>
+          <option value="cli">CLI on a paired device</option>
+          <option value="app">Desktop chat app</option>
+        </select></label>
+      <label class="label">Timeout (seconds)<input title="How long Elvin waits for an answer, in seconds" class="input mt-1" name="timeout_s" type="number" min="10" max="3600" value="120"></label>
+      <label class="label" data-kind="api">API style
+        <select title="Which kind of API the server speaks" class="input mt-1" name="provider">
+          <option value="openai">OpenAI-compatible (Ollama, LM Studio, OpenAI, OpenRouter...)</option>
+          <option value="anthropic">Anthropic</option>
+        </select></label>
+      <label class="label" data-kind="api">Base URL<input title="The address of the API, e.g. http://127.0.0.1:11434/v1 for Ollama" class="input mt-1" name="base_url" maxlength="400" placeholder="http://127.0.0.1:11434/v1"></label>
+      <label class="label" data-kind="api">Model id<input title="The model's id, as its server names it" class="input mt-1" name="model" maxlength="120" placeholder="llama3.2"></label>
+      <label class="label" data-kind="api">API key (optional, write-only)<input title="Stored encrypted and never shown again. Empty = keep the saved one" class="input mt-1" name="api_key" type="password" maxlength="400" autocomplete="new-password" placeholder="leave empty to keep the saved key"></label>
+      <label class="label sm:col-span-2" data-kind="cli">Command template<input title="The command that starts it. {prompt} is replaced by your question" class="input mt-1" name="command" maxlength="2000" placeholder="codex exec {prompt}"></label>
+      <label class="label" data-kind="cli">Prompt goes in as
+        <select title="How the question reaches the command" class="input mt-1" name="prompt_via">
+          <option value="arg">one argument ({prompt} in the command)</option>
+          <option value="stdin">standard input (no {prompt} in the command)</option>
+        </select></label>
+      <label class="label" data-kind="cli">Allowed working folder on the device<input title="The only folder the command may work in" class="input mt-1" name="folder" maxlength="400" placeholder="C:\Users\me\projects"></label>
+      <label class="label" data-kind="app">Desktop app<input title="The desktop app's name, as it shows in its window" class="input mt-1" name="app" maxlength="80" placeholder="ChatGPT"></label>
+      <label class="label" data-kind="cli app">Device<input title="The paired computer it runs on, or “this device”" class="input mt-1" name="device" maxlength="80" placeholder="this device"></label>
+      <label class="flex items-center gap-3 text-sm sm:col-span-2"><input title="Switch it off to keep the entry without using it" type="checkbox" name="enabled" class="size-4 accent-brand-500" checked> Enabled - the assistant may use it</label>
+      <p class="text-xs text-ink-faint sm:col-span-2" id="kind-help"></p>
+      <div class="flex flex-wrap gap-2 sm:col-span-2">
+        <button title="Save this model" class="btn btn-primary btn-sm" type="submit" id="model-save">Add model</button>
+        <button title="Leave the entry as it was" class="btn btn-ghost btn-sm hidden" type="button" id="model-cancel">Cancel editing</button>
+        <button title="Delete the stored API key of this model" class="btn btn-ghost btn-sm hidden" type="button" id="model-clear-key">Remove the saved key</button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ static('js/pages/ai-models.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

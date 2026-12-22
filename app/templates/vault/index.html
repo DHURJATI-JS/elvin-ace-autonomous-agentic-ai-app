@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}vault{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto p-4 sm:p-6 space-y-5 animate-rise" id="vault-root" data-reset-phrase="{{ reset_phrase }}" data-max-items="{{ max_items }}">
+  <div class="flex flex-wrap items-end gap-3">
+    <div class="min-w-0">
+      <h2 class="text-xl font-semibold flex items-center gap-2">{{ icon("lock", "size-5 text-brand-400") }} Password manager</h2>
+      <p class="text-sm text-ink-muted">Zero-knowledge: encrypted and decrypted only in this browser. The server, the database and the AI only ever see ciphertext.</p>
+    </div>
+    <span class="ml-auto pill" id="vault-state">{{ icon("lock", "size-4") }}<span>locked</span></span>
+  </div>
+  <p class="text-[11.5px] text-ink-faint leading-snug">Disclaimer: there is no recovery - if you forget the master password, nobody (not even this app) can decrypt your saved logins; the only way out is deleting them all. Keep a separate backup of important passwords (the encrypted backup opens only with the master password it was made with). Encryption: PBKDF2-SHA256 with 600,000 rounds → AES-256-GCM (WebCrypto), which needs a secure page (HTTPS, or localhost / 127.0.0.1). Imported CSV files are read and encrypted in this browser only - delete them afterwards; an exported CSV is NOT encrypted. Copied passwords are cleared from the clipboard after 30 seconds where the browser allows it.</p>
+  <input title="Choose a CSV export of another password manager, or a backup made here" id="vault-file" class="hidden" type="file" accept=".csv,.json,text/csv,application/json" aria-label="Choose a CSV export or an encrypted backup">
+
+  <section id="vault-unsupported" class="card p-6 hidden">
+    <h3 class="font-semibold text-warn">This page is not a secure context</h3>
+    <p class="text-sm text-ink-muted mt-1">Browsers only offer WebCrypto on HTTPS pages or on localhost / 127.0.0.1. Open Elvin Ace through HTTPS (or on this computer) to use the password manager. Nothing was sent to the server.</p>
+  </section>
+
+  <section id="vault-setup" class="card p-6 space-y-4 hidden" aria-labelledby="setup-title">
+    <h3 id="setup-title" class="font-semibold">Create your vault</h3>
+    <p class="text-sm text-ink-muted">Choose a master password (12+ characters). It never leaves this browser and cannot be recovered.</p>
+    <form id="setup-form" class="space-y-3 max-w-md" autocomplete="off">
+      <label class="label block" for="setup-pw">Master password</label>
+      <input title="At least 12 characters. Nobody can recover it, not even this app" id="setup-pw" class="input" type="password" minlength="12" maxlength="200" required autocomplete="new-password">
+      <div class="meter" data-for="setup-pw"></div>
+      <label class="label block" for="setup-pw2">Repeat it</label>
+      <input title="Type the same password again" id="setup-pw2" class="input" type="password" minlength="12" maxlength="200" required autocomplete="new-password">
+      <button title="Create the encrypted vault in this browser" class="btn btn-primary" type="submit">{{ icon("lock", "size-4") }} Create vault</button>
+    </form>
+    <div class="border-t border-line pt-4 space-y-2 max-w-xl">
+      <p class="text-sm text-ink-muted">Moving in? Restore an encrypted backup made in Elvin Ace - it opens with the master password it was made with and becomes your vault.</p>
+      <button title="Open a backup made here. It needs the master password it was made with" class="btn btn-sm" id="restore-backup" type="button">{{ icon("upload", "size-4") }} Restore an encrypted backup…</button>
+    </div>
+  </section>
+
+  <section id="vault-locked" class="card p-6 space-y-4 hidden" aria-labelledby="unlock-title">
+    <h3 id="unlock-title" class="font-semibold">Unlock your vault</h3>
+    <form id="unlock-form" class="flex flex-wrap gap-2 max-w-lg" autocomplete="off">
+      <input title="Your master password. It never leaves this browser" id="unlock-pw" class="input flex-1 min-w-[14rem]" type="password" maxlength="200" required placeholder="master password" aria-label="Master password" autocomplete="current-password">
+      <button title="Decrypt the vault in this browser" class="btn btn-primary" type="submit">Unlock</button>
+    </form>
+    <p class="text-xs text-ink-faint" id="locked-info"></p>
+    <button title="What you can still do without the master password" class="btn-ghost btn-xs text-bad" id="forgot-btn" type="button">Forgot the master password?</button>
+  </section>
+
+  <section id="vault-unlocked" class="space-y-4 hidden">
+    <div class="card p-3 flex flex-wrap items-center gap-2">
+      <div class="relative flex-1 min-w-[12rem]">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint">{{ icon("search", "size-4") }}</span>
+        <input title="Search your logins by site, title or user name" id="vault-search" class="input pl-9 h-9" type="search" placeholder="Search sites, titles, user names" aria-label="Search the vault" autocomplete="off">
+      </div>
+      <button title="Save a new login" class="btn btn-primary btn-sm" id="add-entry" type="button">{{ icon("plus", "size-4") }} Add login</button>
+      <button title="Make a strong random password" class="btn btn-sm" id="open-generator" type="button">{{ icon("sparkles", "size-4") }} Generator</button>
+      <label class="text-xs text-ink-muted flex items-center gap-1.5">Auto-lock
+        <select title="Lock the vault after this time without use" id="lock-minutes" class="input input-xs w-auto" aria-label="Auto-lock after">
+          <option value="1">1 min</option><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option>
+        </select></label>
+      <button title="Lock the vault now. You need the master password to open it again" class="btn btn-sm" id="lock-now" type="button">{{ icon("lock", "size-4") }} Lock</button>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+      <span id="vault-summary"></span>
+      <span class="ml-auto"></span>
+      <button class="btn-ghost btn-xs" id="import-vault" type="button" title="CSV from Chrome, Edge, Firefox, Bitwarden or 1Password, or an Elvin encrypted backup">{{ icon("upload", "size-3.5") }} Import…</button>
+      <button class="btn-ghost btn-xs" id="backup-vault" type="button" title="Download every login, still encrypted with your master password">{{ icon("download", "size-3.5") }} Encrypted backup</button>
+      <button class="btn-ghost btn-xs" id="export-csv" type="button" title="Plain-text CSV for another password manager - asks for the master password first">{{ icon("file", "size-3.5") }} Export CSV…</button>
+      <button title="Encrypt everything again with a new master password" class="btn-ghost btn-xs" id="change-master" type="button">Change master password</button>
+      <button title="Delete every saved login for good (asks first)" class="btn-ghost btn-xs text-bad" id="reset-vault" type="button">Delete all passwords…</button>
+    </div>
+    <div id="entry-list" class="card divide-y divide-line" aria-live="polite"></div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ static('js/pages/vault.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

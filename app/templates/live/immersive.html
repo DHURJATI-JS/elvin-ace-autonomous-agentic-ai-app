@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{#
+  live/immersive.html - immersive live talk: a WebXR scene (VR / passthrough on a headset such as Quest 3) with the orb,
+  floating transcript / persona / status panels and 3D Accept / Decline buttons. Desktop: drag-to-orbit 3D view;
+  without WebGL: the 2D ambient view. Behaviour: js/pages/immersive.js (three.js vendored under /static/vendor/three).
+  js/live/approvals.js loads in <head> on purpose (see live/index.html).
+#}
+{% block page_id %}immersive{% endblock %}
+{% block main_class %}overflow-hidden{% endblock %}
+{% block head %}<script type="module" src="{{ static('js/live/approvals.js', version=False) }}" nonce="{{ csp_nonce }}"></script>{% endblock %}
+{% block page_header %}<span class="flex items-center gap-2"><a title="Back to the normal live talk page" href="/live" class="text-ink-muted hover:text-ink">Live talk</a><span class="text-ink-faint">/</span> Immersive</span>{% endblock %}
+{% block content %}
+<div id="xr-root" class="relative h-full min-h-[520px] overflow-hidden" data-config='{{ config | tojson }}'>
+  <div id="xr-host" class="absolute inset-0" role="img" aria-label="Immersive 3D scene: the assistant's orb with transcript and status panels"></div>
+  <canvas id="xr-ambient" class="pointer-events-none absolute inset-0 hidden h-full w-full" aria-hidden="true"></canvas>
+  <canvas id="xr-orb" class="pointer-events-none absolute inset-0 hidden h-full w-full" aria-hidden="true"></canvas>
+
+  <div class="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between gap-3 p-3">
+    <div class="pointer-events-auto flex flex-wrap items-center gap-1.5">
+      <span class="badge" id="xr-conn"><span class="pulse-dot" id="xr-conn-dot" data-state="down"></span><span id="xr-conn-text">voice off</span></span>
+      <span class="badge" id="xr-support" role="status">checking WebXR…</span>
+      <span class="badge hidden" id="xr-state"></span>
+      <label class="ml-auto flex items-center gap-1.5 text-[11.5px] text-ink-muted" title="What the microphone does while Elvin speaks (D cycles)">Mic while Elvin speaks
+        <select title="What the microphone does while Elvin speaks" class="input input-xs w-auto" id="xr-duplex" aria-label="Microphone while Elvin speaks">
+          <option value="smart">Talk over Elvin</option>
+          <option value="ignore">Ignore every voice</option>
+          <option value="headphones">Headphones</option>
+        </select></label>
+      <label class="flex items-center gap-1.5 text-[11.5px] text-ink-muted">Character
+        <select title="Who you talk to: Elvin or one of your characters" class="input input-xs w-auto max-w-40" id="xr-character" aria-label="Character"><option value="">Elvin (default)</option></select></label>
+    </div>
+
+    <div class="pointer-events-auto flex flex-col items-center gap-2 pb-1">
+      <p class="max-w-2xl rounded-xl bg-surface-1/80 px-3 py-1.5 text-center text-[11.5px] leading-snug text-ink-muted backdrop-blur">Disclaimer: in VR stay inside a clear, safe play area and take breaks. Speech recognition and AI answers can be wrong - review every approval before you accept it (in VR, approvals that need your password are completed outside the headset).</p>
+      <div class="alert alert-warn hidden max-w-2xl text-center text-[12.5px]" id="xr-https" role="alert">WebXR and the microphone need a secure page: open Elvin Ace on <code>localhost</code> or over HTTPS (for a headset on your network, use your HTTPS address or forward the port over USB).</div>
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <button title="Start the conversation. The microphone is on only while it runs" type="button" class="btn btn-primary btn-sm" id="xr-voice">{{ icon("mic", "size-4") }} <span>Start voice</span></button>
+        <button title="Show this room in your VR headset" type="button" class="btn btn-sm hidden" id="xr-enter-vr">Enter VR</button>
+        <button title="Show Elvin inside your real room (mixed reality headsets)" type="button" class="btn btn-sm hidden" id="xr-enter-ar">Enter passthrough (MR)</button>
+        <button type="button" class="btn btn-sm" id="xr-talk" disabled title="Hold to talk (or hold Space)">{{ icon("mic", "size-4") }} Hold to talk</button>
+        <button type="button" class="btn btn-sm" id="xr-stop" disabled title="Stop Elvin talking (Esc)">{{ icon("stop", "size-4") }} Stop</button>
+      </div>
+      <p class="text-center text-[11px] text-ink-faint" id="xr-hint">Desktop: drag to orbit · scroll to zoom · click Accept / Decline · hold <kbd class="rounded border border-line bg-surface-2 px-1">Space</kbd> to talk · <kbd class="rounded border border-line bg-surface-2 px-1">Esc</kbd> stops Elvin · <kbd class="rounded border border-line bg-surface-2 px-1">D</kbd> mic mode. Headset: hold the trigger (or pinch) to talk, aim at Accept / Decline to decide.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ static('js/pages/immersive.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

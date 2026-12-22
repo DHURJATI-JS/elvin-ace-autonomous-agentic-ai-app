@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}media{% endblock %}
+{% block content %}
+{% set img = features.image %}{% set mus = features.music %}
+<div class="min-h-full flex flex-col">
+<div class="flex-1 w-full max-w-7xl mx-auto p-4 sm:p-6 space-y-5 animate-rise" id="media-root"
+     data-config='{{ features | tojson }}' data-page-path="{{ page_path }}" data-files-upload="{{ 'true' if files_upload else 'false' }}">
+  <div class="flex flex-wrap items-end gap-3">
+    <div class="min-w-0">
+      <h2 class="text-xl font-semibold flex items-center gap-2">{{ icon("image", "size-5 text-brand-400") }} Media</h2>
+      <p class="text-sm text-ink-muted">Images from FLUX, music from ACE-Step 1.5, your uploads and saved videos - with moods, favourites and a player that keeps playing while you browse.</p>
+    </div>
+    <div class="ml-auto flex flex-wrap items-center gap-2">
+      <span class="pill" title="{{ img.reason or 'FLUX is installed' }}"><span class="pulse-dot" data-state="{{ 'idle' if img.available else 'down' }}"></span>FLUX {{ 'ready' if img.available else ('switched off' if 'switched off' in (img.reason or '') else 'unavailable') }}</span>
+      <span class="pill" title="{{ mus.reason or 'ACE-Step is installed' }}"><span class="pulse-dot" data-state="{{ 'idle' if mus.available else 'down' }}"></span>ACE-Step {{ 'ready' if mus.available else ('switched off' if 'switched off' in (mus.reason or '') else 'unavailable') }}</span>
+      <button title="Add your own pictures, music or videos. Each file is virus-scanned first" class="btn btn-sm" id="upload-btn" type="button">{{ icon("upload", "size-4") }} Upload</button>
+    </div>
+  </div>
+
+  <p class="text-[11.5px] text-ink-faint leading-snug" id="media-disclaimer">Disclaimer: images and music are generated locally by AI models and may be inaccurate, odd or resemble existing works - review them before you publish or share. Only upload media you own or have permission to use. Video suggestions come from public YouTube search results; mood-based picks are gentle suggestions, not medical or mental-health advice.</p>
+
+  <div class="grid gap-5 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
+    <!-- ========================================================= left column -->
+    <div class="space-y-5 min-w-0">
+      <section class="card p-4 space-y-3" aria-labelledby="create-title">
+        <div class="flex items-center gap-2">
+          <h3 id="create-title" class="font-semibold flex items-center gap-2">{{ icon("sparkles", "size-4 text-brand-400") }} Create</h3>
+          <div class="ml-auto inline-flex rounded-xl border border-line bg-surface-2/60 p-0.5" role="tablist" aria-label="What to create" id="create-tabs">
+            <button title="Describe what you want: Elvin decides between a picture, music or both" type="button" role="tab" class="create-tab h-7 px-2.5 rounded-lg text-xs text-ink-muted transition hover:text-ink aria-selected:bg-brand-500 aria-selected:text-white" data-tab="smart" aria-selected="true">Smart</button>
+            <button title="Make a picture with FLUX and choose its size yourself" type="button" role="tab" class="create-tab h-7 px-2.5 rounded-lg text-xs text-ink-muted transition hover:text-ink aria-selected:bg-brand-500 aria-selected:text-white" data-tab="image" aria-selected="false">Image</button>
+            <button title="Make music with ACE-Step and choose length and lyrics yourself" type="button" role="tab" class="create-tab h-7 px-2.5 rounded-lg text-xs text-ink-muted transition hover:text-ink aria-selected:bg-brand-500 aria-selected:text-white" data-tab="music" aria-selected="false">Music</button>
+          </div>
+        </div>
+
+        <!-- smart -->
+        <form class="create-panel space-y-2.5" data-panel="smart" id="form-smart" autocomplete="off">
+          <label class="label block" for="smart-request">Describe it - Elvin decides: image, music or both</label>
+          <textarea title="What should it be? Say the style, the mood and what it is for" id="smart-request" name="request" class="input h-auto min-h-[84px] py-2.5 resize-y" maxlength="2000" required placeholder="a calm lofi track with matching cover art"></textarea>
+          <div class="flex flex-wrap gap-1.5" id="smart-ideas"></div>
+          {% if img.available or mus.available %}
+          <button title="Start making it. You can watch the progress in the terminal" type="submit" class="btn btn-primary w-full" data-ai-send data-title="Create">{{ icon("sparkles", "size-4") }} Create</button>
+          {% else %}
+          <div class="alert alert-warn text-xs">Neither FLUX nor ACE-Step is installed, so nothing can be generated. {{ img.reason }} · {{ mus.reason }}</div>
+          <button title="Start making it. You can watch the progress in the terminal" type="button" class="btn w-full" disabled>Create</button>
+          {% endif %}
+        </form>
+
+        <!-- image -->
+        <form class="create-panel space-y-2.5 hidden" data-panel="image" id="form-image" autocomplete="off">
+          {% if not img.available %}<div class="alert alert-warn text-xs" role="status">Image generation is off: {{ img.reason }}</div>{% endif %}
+          <label class="label block" for="image-prompt">Prompt</label>
+          <textarea title="What the picture should show, and in which style" id="image-prompt" name="prompt" class="input h-auto min-h-[84px] py-2.5 resize-y" maxlength="1500" minlength="3" required placeholder="a lighthouse on a cliff at dawn, watercolour"></textarea>
+          <div>
+            <span class="label block mb-1">Shape</span>
+            <div class="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Aspect" id="aspect-group">
+              {% for key, dims in features.aspects.items() %}
+              <button title="{{ dims[0] }} × {{ dims[1] }} pixels" type="button" role="radio" class="aspect-opt rounded-xl border border-line bg-surface-2/50 px-1 py-2 text-[11px] text-ink-muted transition hover:border-brand-500/50 aria-checked:border-brand-500 aria-checked:text-ink aria-checked:bg-brand-500/10" data-aspect="{{ key }}" aria-checked="{{ 'true' if key == 'square' else 'false' }}">
+                <span class="aspect-shape mx-auto mb-1 block rounded-[3px] border border-current" data-w="{{ dims[0] }}" data-h="{{ dims[1] }}"></span>{{ key | capitalize }}<span class="block text-[10px] text-ink-faint tabular-nums">{{ dims[0] }}×{{ dims[1] }}</span>
+              </button>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="block"><span class="label">How many</span>
+              <select title="How many versions to make at once" name="count" class="input mt-1">{% for n in range(1, features.limits.images_per_request + 1) %}<option value="{{ n }}">{{ n }}</option>{% endfor %}</select></label>
+            <label class="block"><span class="label">For</span>
+              <select title="What the picture is for - it changes how it is composed" name="purpose" class="input mt-1">
+                <option value="">General</option><option value="cover">Album cover</option><option value="slide">Slide background</option><option value="background">Background</option><option value="wallpaper">Wallpaper</option><option value="poster">Poster</option><option value="avatar">Avatar</option><option value="document">Document illustration</option>
+              </select></label>
+          </div>
+          {% if img.available %}
+          <button title="Make the picture on this computer's graphics card" type="submit" class="btn btn-primary w-full" data-ai-send data-title="Generate with FLUX">{{ icon("image", "size-4") }} Generate image</button>
+          {% else %}
+          <button type="button" class="btn w-full" disabled title="{{ img.reason }}">{{ icon("image", "size-4") }} Generate image</button>
+          {% endif %}
+        </form>
+
+        <!-- music -->
+        <form class="create-panel space-y-2.5 hidden" data-panel="music" id="form-music" autocomplete="off">
+          {% if not mus.available %}<div class="alert alert-warn text-xs" role="status">Music generation is off: {{ mus.reason }}</div>{% endif %}
+          <label class="label block" for="music-prompt">Style &amp; mood</label>
+          <textarea title="Genre, mood, instruments and tempo" id="music-prompt" name="prompt" class="input h-auto min-h-[72px] py-2.5 resize-y" maxlength="1000" minlength="3" required placeholder="mellow lofi hip hop, rainy evening, soft piano, 80 bpm"></textarea>
+          <details class="rounded-xl border border-line bg-surface-2/40 px-3 py-2" id="lyrics-box">
+            <summary title="Write the words the song should sing" class="cursor-pointer text-xs text-ink-muted">Lyrics (optional)</summary>
+            <textarea title="The words of the song, with [verse] and [chorus] marks" name="lyrics" class="input h-auto min-h-[96px] py-2 mt-2 resize-y font-mono text-xs" maxlength="3000" placeholder="[verse]&#10;...&#10;[chorus]&#10;..."></textarea>
+          </details>
+          <label class="block"><span class="label flex justify-between">Length <span class="tabular-nums text-ink" id="duration-label">60 s</span></span>
+            <input title="The length of the track in seconds" type="range" name="duration" min="{{ features.limits.music_seconds_min }}" max="{{ features.limits.music_seconds_max }}" step="5" value="60" class="w-full accent-brand-500 mt-1" id="duration-range" aria-describedby="duration-label"></label>
+          <div class="flex flex-col gap-1.5 text-sm">
+            <label class="flex items-center gap-2"><input title="Music without singing" type="checkbox" name="instrumental" class="accent-brand-500 size-4" checked> Instrumental <span class="text-xs text-ink-faint">(untick + no lyrics = Elvin writes lyrics)</span></label>
+            <label class="flex items-center gap-2 {{ '' if img.available else 'opacity-60' }}" title="{{ '' if img.available else img.reason }}"><input title="Also make a matching cover picture" type="checkbox" name="with_cover" class="accent-brand-500 size-4" {{ '' if img.available else 'disabled' }}> Also make cover art (FLUX)</label>
+          </div>
+          {% if mus.available %}
+          <button title="Compose the track on this computer's graphics card" type="submit" class="btn btn-primary w-full" data-ai-send data-title="Compose with ACE-Step">{{ icon("music", "size-4") }} Generate music</button>
+          {% else %}
+          <button type="button" class="btn w-full" disabled title="{{ mus.reason }}">{{ icon("music", "size-4") }} Generate music</button>
+          {% endif %}
+        </form>
+        <p class="text-[11px] text-ink-faint">The GPU is handed to FLUX / ACE-Step automatically while they work (watch the terminal), then given back to Gemma.</p>
+      </section>
+
+      <section class="card p-4 space-y-2 hidden" id="jobs-card" aria-labelledby="jobs-title">
+        <h3 id="jobs-title" class="font-semibold flex items-center gap-2">{{ icon("clock", "size-4 text-brand-400") }} In progress</h3>
+        <ul id="jobs-list" class="space-y-2"></ul>
+      </section>
+
+      <section class="card p-4 space-y-3" id="mood-card" aria-labelledby="mood-title">
+        <div class="flex items-center gap-2">
+          <h3 id="mood-title" class="font-semibold flex items-center gap-2">{{ icon("heart", "size-4 text-brand-400") }} Mood companion</h3>
+          <button title="Let Elvin suggest a gentle plan for your day that fits your mood" class="ml-auto btn btn-sm btn-primary" id="plan-day" type="button" data-ai-send data-title="Tell me what to do today">{{ icon("sparkles", "size-4") }} Plan my day</button>
+        </div>
+        <p class="text-sm text-ink-muted" id="mood-line">Checking how you have been feeling…</p>
+        <div class="flex flex-wrap gap-1.5" id="mood-targets" role="group" aria-label="What kind of media">
+          {% for t in ["calm", "uplifting", "focus", "energetic", "sleep", "happy"] %}<button title="Suggest media that feels {{ t }}" type="button" class="chip mood-target" data-target="{{ t }}">{{ t | capitalize }}</button>{% endfor %}
+        </div>
+        <div id="mood-library" class="space-y-1.5"></div>
+        <div class="flex items-center gap-2">
+          <button title="Look for matching videos on YouTube" class="btn btn-sm" id="mood-youtube" type="button">{{ icon("globe", "size-4") }} Find videos</button>
+          <span class="text-[11px] text-ink-faint" id="mood-youtube-note"></span>
+        </div>
+        <div id="mood-videos" class="grid gap-2"></div>
+        <div id="day-plan" class="hidden rounded-xl border border-line bg-surface-2/40 p-3 prose-chat text-sm"></div>
+        <p class="text-[11px] text-ink-faint">Mood is read from your chats for 6 hours and forgotten as soon as you say you feel better. Suggestions are not medical or mental-health advice.</p>
+      </section>
+    </div>
+
+    <!-- ========================================================= library -->
+    <section class="min-w-0 space-y-3" aria-labelledby="library-title">
+      <div class="flex flex-wrap items-center gap-2">
+        <h3 id="library-title" class="font-semibold mr-1">Library <span class="text-ink-faint font-normal text-sm tabular-nums" id="library-total"></span></h3>
+        <div class="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Filter" id="kind-filter">
+          <button title="Show everything in your library" type="button" role="radio" class="chip kind-opt aria-checked:border-brand-500 aria-checked:text-ink aria-checked:bg-brand-500/10" data-kind="" aria-checked="true">All</button>
+          <button title="Show only pictures" type="button" role="radio" class="chip kind-opt aria-checked:border-brand-500 aria-checked:text-ink aria-checked:bg-brand-500/10" data-kind="image" aria-checked="false">{{ icon("image", "size-3.5") }} Images</button>
+          <button title="Show only music" type="button" role="radio" class="chip kind-opt aria-checked:border-brand-500 aria-checked:text-ink aria-checked:bg-brand-500/10" data-kind="music" aria-checked="false">{{ icon("music", "size-3.5") }} Music</button>
+          <button title="Show only videos stored here" type="button" role="radio" class="chip kind-opt aria-checked:border-brand-500 aria-checked:text-ink aria-checked:bg-brand-500/10" data-kind="video" aria-checked="false">Videos</button>
+          <button title="Show only saved YouTube links" type="button" role="radio" class="chip kind-opt aria-checked:border-brand-500 aria-checked:text-ink aria-checked:bg-brand-500/10" data-kind="" data-source="youtube" aria-checked="false">YouTube</button>
+          <button title="Show only what you marked with a heart" type="button" role="radio" class="chip kind-opt aria-checked:border-brand-500 aria-checked:text-ink aria-checked:bg-brand-500/10" data-kind="" data-favorite="1" aria-checked="false">{{ icon("heart", "size-3.5") }} Favourites</button>
+        </div>
+        <div class="ml-auto flex items-center gap-2 w-full sm:w-auto">
+          <select title="Show only media with this mood" id="mood-filter" class="input input-xs h-8 w-auto" aria-label="Mood">
+            <option value="">Any mood</option>
+            {% for m in moods %}<option value="{{ m }}">{{ m | capitalize }}</option>{% endfor %}
+          </select>
+          <div class="relative flex-1 sm:w-56">
+            <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-faint">{{ icon("search", "size-4") }}</span>
+            <input title="Search your library by title or tag" id="media-search" class="input h-8 pl-8 text-sm" placeholder="Search title or tag" aria-label="Search the library" maxlength="100">
+          </div>
+        </div>
+      </div>
+      <div id="media-grid" class="grid gap-3 grid-cols-2 md:grid-cols-3 2xl:grid-cols-4"></div>
+    </section>
+  </div>
+</div>
+
+<!-- ============================================================= global player (survives filter / page changes) -->
+<div id="player" class="sticky bottom-0 z-20 hidden border-t border-line bg-surface-1/95 backdrop-blur-xl px-3 sm:px-5 py-2.5 animate-rise" role="region" aria-label="Player">
+  <div class="mx-auto max-w-7xl flex items-center gap-3">
+    <div class="size-11 shrink-0 rounded-lg overflow-hidden bg-gradient-to-br from-brand-500/40 to-accent/30 grid place-items-center text-white" id="player-cover">{{ icon("music", "size-5") }}</div>
+    <div class="min-w-0 w-40 sm:w-56">
+      <div class="text-sm font-medium truncate" id="player-title">-</div>
+      <div class="text-[11px] text-ink-faint truncate" id="player-sub"></div>
+    </div>
+    <div class="flex items-center gap-1">
+      <button title="Play the one before" class="btn-icon size-8" id="player-prev" type="button" aria-label="Previous"><svg class="size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button title="Play or pause" class="btn-icon size-10 bg-brand-500 text-white hover:bg-brand-600 hover:text-white" id="player-toggle" type="button" aria-label="Play">
+        <svg class="size-5 player-play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        <svg class="size-5 player-pause-icon hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+      </button>
+      <button title="Play the next one" class="btn-icon size-8" id="player-next" type="button" aria-label="Next"><svg class="size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+    </div>
+    <span class="hidden sm:inline text-[11px] tabular-nums text-ink-faint w-10 text-right" id="player-time">0:00</span>
+    <input title="Jump to another place in the track" type="range" id="player-seek" class="flex-1 min-w-0 accent-brand-500" min="0" max="1000" value="0" aria-label="Seek">
+    <span class="hidden sm:inline text-[11px] tabular-nums text-ink-faint w-10" id="player-duration">0:00</span>
+    <span class="hidden md:inline text-ink-faint">{{ icon("volume", "size-4") }}</span>
+    <input title="How loud the player is" type="range" id="player-volume" class="hidden md:block w-20 accent-brand-500" min="0" max="100" value="90" aria-label="Volume">
+    <button title="Stop playing and close the player" class="btn-icon size-8" id="player-close" type="button" aria-label="Close player">{{ icon("x", "size-4") }}</button>
+  </div>
+  <audio id="player-audio" preload="metadata"></audio>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ static('js/pages/media.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

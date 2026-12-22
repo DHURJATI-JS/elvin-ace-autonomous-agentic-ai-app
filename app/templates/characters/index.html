@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% block page_id %}characters{% endblock %}
+{% block content %}
+{% set vc = features.voice %}{% set stt = features.stt %}
+<div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-5 animate-rise" id="characters-root"
+     data-config='{{ {"limits": limits, "voice": vc, "stt": stt, "kokoro_default": kokoro_default, "kokoro_configured": kokoro_configured} | tojson }}'>
+  <div class="flex flex-wrap items-end gap-3">
+    <div class="min-w-0">
+      <h2 class="text-xl font-semibold flex items-center gap-2">{{ icon("users", "size-5 text-brand-400") }} Characters</h2>
+      <p class="text-sm text-ink-muted">Personas with their own greeting, picture and voice - the default Kokoro voice or a voice cloned from a short sample (checked by Whisper turbo). The character marked <strong class="font-medium text-ink">Speaks in all chats</strong> is the voice of every chat without its own character; Elvin Ace takes over when it is deleted, or when a cloned voice is not available.</p>
+    </div>
+    <div class="ml-auto flex items-center gap-2">
+      <span class="pill tabular-nums" id="char-count" title="Your own characters (limit {{ limits.characters_total }}) - the built-in Elvin Ace does not count">0/{{ limits.characters_total }}</span>
+      <button title="Create a character: a name, a personality, a greeting and a voice for chats and live talk" class="btn btn-primary btn-sm" id="new-character" type="button">{{ icon("plus", "size-4") }} New character</button>
+    </div>
+  </div>
+
+  <p class="text-[11.5px] text-ink-faint leading-snug">Disclaimer: only clone a voice that is yours or that you have the speaker's explicit permission to use - never to impersonate, deceive or harass anyone. Cloned speech is synthetic (it carries an inaudible watermark), may sound imperfect, and characters are fiction: what they say is AI-generated and can be wrong. Voice samples and transcripts stay on this computer.</p>
+
+  {% if not vc.available %}
+  <div class="alert alert-warn text-sm" role="status">{{ icon("mic", "size-4 inline -mt-0.5") }} Voice cloning is not available: {{ vc.reason }}. Characters can still use the default voice.</div>
+  {% endif %}
+  {% if not kokoro_configured %}
+  <div class="alert alert-info text-sm" role="status">Kokoro (the default voice) is not configured, so default voices use the browser's speech synthesis.</div>
+  {% endif %}
+
+  <!-- ===================================================== editor -->
+  <section id="editor" class="card p-4 sm:p-5 space-y-4 hidden animate-rise" aria-labelledby="editor-title">
+    <div class="flex items-center gap-2">
+      <h3 id="editor-title" class="font-semibold">New character</h3>
+      <button title="Close the editor without saving" type="button" class="ml-auto btn-icon" id="editor-close" aria-label="Close the editor">{{ icon("x", "size-5") }}</button>
+    </div>
+    <form id="character-form" class="space-y-4" autocomplete="off">
+      <p class="alert alert-info text-sm hidden" id="builtin-note" role="status">Elvin Ace is built in: the name, persona and picture are fixed and it cannot be deleted. Choose any voice you like - "Reset the voice" brings the original one back.</p>
+      <div class="grid gap-4 sm:grid-cols-[auto_minmax(0,1fr)]">
+        <div class="flex flex-col items-center gap-2">
+          <div id="avatar-preview" class="size-24 rounded-2xl overflow-hidden grid place-items-center bg-gradient-to-br from-brand-500 to-accent text-3xl font-semibold text-white">?</div>
+          <label class="btn btn-xs cursor-pointer" id="avatar-label" title="Choose a picture for this character">{{ icon("upload", "size-3.5") }} Picture
+            <input title="Choose a picture for this character (PNG, JPEG or WebP, up to 8 MB)" type="file" id="avatar-input" class="sr-only" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+          <span class="text-[10.5px] text-ink-faint" id="avatar-hint">PNG/JPEG/WebP · {{ limits.avatar_mb }} MB</span>
+        </div>
+        <div class="space-y-3 min-w-0">
+          <label class="block"><span class="label">Name</span>
+            <input title="The character's name, shown in chats, live talk and the character list" name="name" class="input mt-1" maxlength="{{ limits.name_max }}" required placeholder="Captain Nova"></label>
+          <label class="block"><span class="label">Greeting <span class="text-ink-faint font-normal">(spoken when you preview the voice)</span></span>
+            <input title="What the character says first - you also hear it when you preview the voice" name="greeting" class="input mt-1" maxlength="{{ limits.greeting_max }}" placeholder="Ahoy! Ready for another adventure?"></label>
+        </div>
+      </div>
+      <label class="block"><span class="label">Persona <span class="text-ink-faint font-normal">(who they are, how they talk - becomes the system prompt)</span></span>
+        <textarea title="Who the character is and how it talks. The AI gets this text as its instructions" name="persona" class="input h-auto min-h-[110px] py-2.5 mt-1 resize-y" maxlength="{{ limits.persona_max }}" required placeholder="A cheerful space captain who explains things with nautical metaphors, keeps answers short and always encourages the user."></textarea></label>
+
+      <fieldset class="rounded-2xl border border-line p-3 sm:p-4 space-y-3">
+        <legend class="px-1 text-sm font-medium">Voice</legend>
+        <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Voice" id="voice-modes">
+          <label class="chip cursor-pointer has-[:checked]:border-brand-500 has-[:checked]:text-ink has-[:checked]:bg-brand-500/10 hidden" id="mode-keep-wrap"><input title="Speak with the standard Kokoro voice" type="radio" name="voice_choice" value="keep" class="sr-only"> Keep the current voice <span id="current-voice" class="text-ink-faint"></span></label>
+          <label class="chip cursor-pointer has-[:checked]:border-brand-500 has-[:checked]:text-ink has-[:checked]:bg-brand-500/10"><input title="Choose another built-in Kokoro voice for this character" type="radio" name="voice_choice" value="default" class="sr-only" checked> Default voice (Kokoro)</label>
+          <label class="chip cursor-pointer has-[:checked]:border-brand-500 has-[:checked]:text-ink has-[:checked]:bg-brand-500/10 {{ '' if vc.available else 'opacity-50 cursor-not-allowed' }}" title="{{ '' if vc.available else vc.reason }}"><input title="Clone a voice from a short recording - only with the speaker's permission" type="radio" name="voice_choice" value="clone" class="sr-only" {{ '' if vc.available else 'disabled' }}> {{ icon("mic", "size-3.5") }} Clone a voice</label>
+        </div>
+
+        <button type="button" class="btn btn-sm hidden" id="voice-reset" title="Back to Elvin Ace's original soft voice (a cloned voice and its sample are deleted)">Reset the voice</button>
+
+        <div id="panel-default" class="space-y-1">
+          <div class="flex flex-wrap items-end gap-2">
+            <label class="block w-full max-w-xs"><span class="label">Kokoro voice</span>
+              <select title="Which built-in Kokoro voice this character speaks with" id="kokoro-voice" class="input mt-1"><option value="" data-voice="{{ kokoro_default }}">{{ kokoro_default }} (default)</option></select></label>
+            <button type="button" class="btn btn-sm" id="voice-test" title="Hear a short sentence in the chosen Kokoro voice (nothing is saved)">{{ icon("volume", "size-4") }} Test</button>
+          </div>
+          <p class="text-[11px] text-ink-faint">af_ / bf_ = female, am_ / bm_ = male (American / British). Kokoro runs on the processor, so it never takes the GPU from the chat model.</p>
+        </div>
+
+        <div id="panel-clone" class="space-y-3 hidden">
+          <div class="rounded-xl bg-surface-2/60 p-3 text-sm">
+            <div class="label mb-1">Read this aloud in your normal voice ({{ limits.sample_min_s }}-{{ limits.sample_max_s }} s, quiet room):</div>
+            <p class="text-ink" id="reading-text">“The quick brown fox jumps over the lazy dog. I am recording this short sample so my character can speak with my voice, and I am happy for it to be used here. Today feels like a good day to try something new.”</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button title="Record a voice sample with your microphone" type="button" class="btn btn-sm" id="rec-btn">{{ icon("mic", "size-4") }} <span id="rec-label">Record</span></button>
+            <span class="relative hidden size-3" id="rec-dot"><span class="absolute inline-flex h-full w-full rounded-full bg-bad opacity-75 animate-ping"></span><span class="relative inline-flex size-3 rounded-full bg-bad"></span></span>
+            <span class="text-xs tabular-nums text-ink-muted" id="rec-time">0.0 s</span>
+            <span class="h-1.5 w-24 rounded-full bg-surface-3 overflow-hidden" aria-hidden="true"><i class="block h-full w-0 rounded-full bg-gradient-to-r from-ok to-brand-400 transition-[width] duration-75" id="rec-level"></i></span>
+            <span class="text-xs text-ink-faint">or</span>
+            <label class="btn btn-sm cursor-pointer">{{ icon("upload", "size-4") }} Upload a sample<input title="Choose an audio file with a clear voice sample" type="file" id="sample-input" class="sr-only" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm,.flac"></label>
+            <button title="Play the voice sample" type="button" class="btn btn-sm hidden" id="sample-play">{{ icon("volume", "size-4") }} Listen</button>
+          </div>
+          <p class="text-xs text-ink-muted" id="sample-status" role="status">No sample yet.</p>
+          <p class="text-[11px] text-ink-faint" id="mic-note"></p>
+          <label class="flex items-start gap-2 rounded-xl border border-warn/30 bg-warn/5 p-3 text-sm">
+            <input title="Needed before a voice is cloned: you may only use a voice that is yours or that you have permission for" type="checkbox" id="consent" class="accent-brand-500 size-4 mt-0.5 shrink-0">
+            <span><strong class="font-medium">Consent required.</strong> {{ consent_text }}</span>
+          </label>
+          {% if not stt.available %}<p class="text-xs text-warn">Whisper turbo is not available ({{ stt.reason }}), so samples cannot be checked right now.</p>{% endif %}
+        </div>
+      </fieldset>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <p class="text-xs text-ink-muted mr-auto" id="save-status" role="status"></p>
+        <button title="Close the editor and throw the changes away" type="button" class="btn" id="editor-cancel">Cancel</button>
+        <button title="Save this character on all your devices" type="submit" class="btn btn-primary" id="save-btn">{{ icon("check", "size-4") }} Save character</button>
+      </div>
+    </form>
+  </section>
+
+  <div id="characters-grid" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ static('js/pages/characters.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}

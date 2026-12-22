@@ -1,0 +1,16 @@
+{# Error page for browsers (404, 403, 413, 429, 500...). Rendered by app/core/errors.py:error_response(). #}
+{% extends "base.html" %}
+{% block title %}{{ status_code }} {{ title }}{% endblock %}
+{% macro body() %}
+<div class="min-h-[70vh] grid place-items-center p-6">
+  <section class="card p-8 max-w-md w-full text-center animate-rise">
+    <p class="text-5xl font-semibold text-gradient">{{ status_code }}</p>
+    <h1 class="mt-3 text-lg font-semibold">{{ title }}</h1>
+    <p class="mt-2 text-sm text-ink-muted">{{ message }}</p>
+    {% if retry_after %}<p class="mt-2 text-xs text-ink-faint">You can try again in {{ retry_after }} seconds.</p>{% endif %}
+    <a title="Go to the start page" class="btn btn-primary mt-6" href="/">Back to Elvin Ace</a>
+  </section>
+</div>
+{% endmacro %}
+{% block content %}{{ body() }}{% endblock %}
+{% block anon_content %}{{ body() }}{% endblock %}
