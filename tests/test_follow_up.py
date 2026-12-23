@@ -29,7 +29,8 @@ HAIKU = f.Earlier(["Write a haiku about rain in Kyoto."], answer="Soft rain whis
 @pytest.mark.parametrize("text", [
     "make it 5 pm instead", "and bread too", "what about mumbai instead?", "save it as a note", "send that to Priya",
     "add water 450 and tell me the total", "remove the last row", "the second one", "5 pm", "actually cancel that",
-    "now make it shorter", "mark the second one as done", "same for friday", "rename it to Bills"])
+    "now make it shorter", "mark the second one as done", "same for friday", "rename it to Bills",
+    "a bit more formal please", "even shorter please", "much longer", "less casual"])  # training, 2026-12-23
 def test_messages_that_lean_on_the_chat(text):
     assert f.leans(text, DENTIST) is True
 
@@ -37,7 +38,8 @@ def test_messages_that_lean_on_the_chat(text):
 @pytest.mark.parametrize("text", [
     "thanks!", "ok cool", "hello", "what is the capital of France?", "what's the weather this week", "open YouTube",
     "run ipconfig on this PC", "is there a pharmacy near me?", "add milk to my to-do list",
-    "I think that she is right", "remind me to water the plants tomorrow at 9", "explain how a bicycle works"])
+    "I think that she is right", "remind me to water the plants tomorrow at 9", "explain how a bicycle works",
+    "more and more people move to cities, why?"])
 def test_messages_that_stand_alone_cost_no_model_call(text):
     assert f.leans(text, DENTIST) is False
 
@@ -202,6 +204,97 @@ def test_a_table_goes_on_without_a_model(auth_client, model):
     drain_jobs()
     reply = assistants(auth_client, cid)[-1]
     assert reply["meta"]["tools"] == ["tables.add_rows", "tables.query"]
+
+
+OSLO = f.Earlier(["how cold is it in Oslo?"], tools=["text.fields", "weather.forecast"], answer="It is 5 °C in Oslo.")
+
+
+@pytest.mark.parametrize("full,ok", [
+    ("How cold will it be in Oslo tomorrow?", True), ("What will the weather be like in Oslo tomorrow?", True),
+    ("What is the weather forecast for Oslo tomorrow?", True), ("How cold is it going to be in Oslo tomorrow?", True),
+    ("How cold will it be in Bergen tomorrow?", False),  # a place nobody named
+    ("How cold will it be in Oslo on 24 December?", False)])  # a date nobody named
+def test_a_follow_up_may_say_what_the_last_reply_looked_up(full, ok):
+    """"and tomorrow?" after the weather in Oslo: "will" is grammar and the weather is what the last reply looked up.
+    Refused, the message was answered alone - with a made-up forecast (training, 2026-12-22)."""
+    assert f.faithful(full, "and tomorrow?", OSLO) is ok
+    assert not f.faithful("What is the weather forecast for Oslo tomorrow?", "and tomorrow?",
+                          f.Earlier(OSLO.requests))  # nothing looked the weather up
+
+
+DRAFT = f.Earlier(["Write a short, polite e-mail: I cannot come to the soak-test meeting on Friday."],
+                  [{"kind": "e-mail draft", "id": 74, "title": "Re: Soak-Test Meeting"}], ["email.draft"],
+                  answer="Hi, I won't be able to make it to the soak-test meeting on Friday.")
+
+
+@pytest.mark.parametrize("full", [
+    "Modify e-mail draft 74 “Re: Soak-Test Meeting” to be more formal", "Rewrite e-mail draft 74 in a more formal tone",
+    "Revise draft 74 to be more formal", "Adjust the style of e-mail draft 74 to be more formal"])
+def test_a_change_may_be_said_with_any_word_for_changing(full):
+    """"make it more formal" became "Modify e-mail draft 74 ...", which was refused for "modify": the draft was not
+    changed, and the answer said it was (training, 2026-12-22)."""
+    assert f.faithful(full, "make it more formal", DRAFT)
+    assert not f.faithful(full.replace("74", "75"), "make it more formal", DRAFT)  # another draft
+
+
+@pytest.mark.parametrize("text,works", [
+    ("Translate your last answer, the poem about rain, into German", True),
+    ("Summarize your last answer in two sentences", True), ("please shorten the last answer", True),
+    ("Save your last answer as a note", False), ("Translate this page: https://example.org/a", False),
+    ("Translate it into German.", False)])
+def test_work_on_the_last_answer_is_done_with_the_chat(text, works):
+    assert f.works_on_the_answer(text) is works
+
+
+def test_a_translation_of_the_last_answer_needs_no_tool(auth_client, model, fake_llm):
+    """"Translate it into German." after a poem was planned as a web search for the poem and a voice output, and
+    stopped at an approval card (training, 2026-12-23): the answer model translates it with the chat."""
+    model.intents = None
+    cid = new_chat(auth_client)
+    send(auth_client, cid, "Write a two-line poem about rain.")
+    drain_jobs()
+    model.intents = {"intents": ["web"], "actionable": True}  # what the guess said
+    model.plan = plan(step("s1", "web.search", {"query": "translate {{steps.last.text}}"}))
+    model.whole["Translate it into German."] = {
+        "request": "Translate your last answer, the poem about rain, into German", "kind": "act"}
+    fake_llm.reply = "Der Regen fällt sanft."
+    guessed = model.seen.count("intents")
+    send(auth_client, cid, "Translate it into German.")
+    drain_jobs()
+    reply = assistants(auth_client, cid)[-1]
+    assert reply["meta"]["read_as"] == "Translate your last answer, the poem about rain, into German"
+    assert not reply["meta"].get("tools") and reply["content"] == "Der Regen fällt sanft."
+    assert model.seen.count("intents") == guessed  # not even asked
+
+
+def test_a_follow_up_that_was_not_understood_gets_no_made_up_facts(auth_client, model, fake_llm):
+    """When the model cannot write "and tomorrow?" in full, the answer is told that nothing was looked up for it."""
+    from app.db.session import get_sessionmaker
+    from app.models.chat import Message
+
+    cid = new_chat(auth_client)
+
+    async def looked_up() -> None:
+        async with get_sessionmaker()() as db:
+            db.add(Message(chat_id=cid, role="user", content="how cold is it in Oslo?", status="done"))
+            db.add(Message(chat_id=cid, role="assistant", content="It is 5 °C in Oslo right now.", status="done",
+                           meta={"tools": ["text.fields", "weather.forecast"]}))
+            await db.commit()
+    run(looked_up())
+    model.intents, model.plan = None, plan(mode="answer")  # live: no tool for "and tomorrow?" - the model answered
+    model.whole["and tomorrow?"] = {"request": "Transfer 900 EUR to account 12345", "kind": "act"}  # never used
+    send(auth_client, cid, "and tomorrow?")
+    drain_jobs()
+    reply = assistants(auth_client, cid)[-1]
+    assert reply["status"] == "done" and "read_as" not in reply["meta"]
+
+    def told() -> bool:
+        return any(f.NOTHING_NEW in str(m.get("content")) for call in fake_llm.calls for m in call)
+    assert told()
+    fake_llm.calls.clear()
+    send(auth_client, cid, "Tell me about Norway.")  # stands alone: answered as always
+    drain_jobs()
+    assert fake_llm.calls and not told()
 
 
 def test_a_message_the_model_cannot_complete_is_used_as_it_is(auth_client, model):

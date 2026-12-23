@@ -244,7 +244,7 @@ def test_parse_region(value, expected):
 def test_v2_default_policies_get_the_window_actions_but_narrowed_ones_do_not(tmp_path):
     untouched = {"version": 2, "allow_commands": list(A.V2_ALLOW_COMMANDS)}
     policy = A.Policy(untouched)
-    assert policy.data["version"] == 6  # chained on to v6 (agent 1.5: open_document)
+    assert policy.data["version"] == 7  # chained on to v7 (agent 1.6: Android phones)
     assert policy.command_allowed("focus_window")[0] and policy.command_allowed("list_windows")[0]
     narrowed = A.Policy({"version": 2, "allow_commands": ["open_url", "screenshot"]})
     assert not narrowed.command_allowed("focus_window")[0] and narrowed.data["version"] == 2
@@ -257,7 +257,7 @@ def test_v2_default_policies_get_the_window_actions_but_narrowed_ones_do_not(tmp
     assert A.Policy.load(path).command_allowed("focus_window")[0]
     assert json.loads(path.read_text(encoding="utf-8"))["version"] == 2  # the file is never rewritten
     fresh = A.Policy.load(tmp_path / "new.json")
-    assert fresh.data["version"] == 6 and "focus_window" in fresh.data["allow_commands"]
+    assert fresh.data["version"] == 7 and "focus_window" in fresh.data["allow_commands"]
     for action in ("power", "claude_code", "kill_process"):  # the guards are unchanged
         assert not fresh.command_allowed(action)[0]
 

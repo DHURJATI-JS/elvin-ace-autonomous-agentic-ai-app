@@ -545,3 +545,28 @@ def test_fares_are_always_compared_by_the_skill_itself():
     assert routing.runs_skill(routing.match("Plan a 3-day trip to Lisbon")) is None
     both = "how much is a flight from Delhi to Goa, and remind me to book it tomorrow at 9"
     assert routing.runs_skill(routing.match(both)) is None or selection.asks_for_more(both)  # the planner does both
+
+
+def test_a_page_that_redirects_while_it_is_checked_is_read_again(monkeypatch):
+    """"Page.evaluate: Execution context was destroyed, most likely because of a navigation" crashed the whole price
+    comparison (training, 2026-12-22): the sign-in check reads the page again; one that never settles is no sign-in."""
+    import asyncio
+
+    answers: list[object] = []
+
+    async def call(fn, tab_id, script):
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(service, "rt", lambda: SimpleNamespace(call=call, evaluate_inner=None))
+    monkeypatch.setattr(service, "LOGIN_READ_PAUSE_S", 0)
+    moved = RuntimeError("Page.evaluate: Execution context was destroyed, most likely because of a navigation")
+    answers[:] = [moved, {"url": "https://shop.example/login", "password": True, "signin": True}]
+    assert asyncio.run(service.needs_login("t1")) is True
+    answers[:] = [moved, moved, moved]
+    assert asyncio.run(service.needs_login("t1")) is False
+    answers[:] = [ValueError("something else")]
+    with pytest.raises(ValueError):
+        asyncio.run(service.needs_login("t1"))

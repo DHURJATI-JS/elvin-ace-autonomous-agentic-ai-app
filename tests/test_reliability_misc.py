@@ -193,3 +193,47 @@ def test_viz_create_and_analyze_sheet_results_carry_a_disclaimer(client, monkeyp
     fid = add_workspace_file(f"disclaimer-{uuid.uuid4().hex[:6]}.csv", csv.encode())
     res = asyncio.run(analyze_sheet(Reporter.quiet(), fid))
     assert res["ok"] and res["disclaimer"] == DISCLAIMERS["charts"]
+
+
+@pytest.mark.parametrize("breaks", [1, 2])
+def test_a_whole_answer_that_broke_off_is_asked_for_once_more(breaks):
+    """The gateway closed the connection mid-answer and the trip planner crashed (training, 2026-12-22). Nobody saw the
+    first half of a whole answer, so ``chat`` asks once more - and only once."""
+    from app.services.llm_router import LLMResult, LLMRouter, StreamBroken
+
+    router, calls = LLMRouter(), []
+
+    async def stream(messages, *, on_provider=None, **kw):
+        calls.append(1)
+        if on_provider:
+            on_provider(LLMResult("", "gateway", "gemma", 5))
+        yield "half an "
+        if len(calls) <= breaks:
+            raise StreamBroken("half an ", "gateway", "RemoteProtocolError: peer closed connection")
+        yield "answer"
+
+    router.stream = stream  # type: ignore[method-assign]
+
+    async def scenario() -> str:
+        try:
+            return (await router.chat([{"role": "user", "content": "plan a trip"}])).text
+        finally:
+            await router.close()
+
+    if breaks == 1:
+        assert asyncio.run(scenario()) == "half an answer" and len(calls) == 2
+    else:
+        with pytest.raises(StreamBroken):
+            asyncio.run(scenario())
+        assert len(calls) == 2
+
+
+def test_a_tool_whose_model_broke_off_says_so_instead_of_crashing():
+    from app.services.llm_router import StreamBroken
+    from app.skills.insights_tools import _safe
+
+    async def broken() -> dict[str, Any]:
+        raise StreamBroken("", "gateway", "RemoteProtocolError")
+
+    res = asyncio.run(_safe(broken()))
+    assert res["ok"] is False and res["retryable"] is True and "stopped in the middle" in res["error"]

@@ -116,3 +116,25 @@ def test_social_guard_tasks(monkeypatch):
 def test_reminder_tool_cleans_the_planners_text(text, when, expected_text):
     r = asyncio.run(registry.call("reminder.add", ToolContext(), {"text": text, "when": when}))
     assert r["ok"] and r["reminder"]["text"] == expected_text, r
+
+
+def test_a_name_finds_that_person_and_nobody_else():
+    """"What is Soaktest Nobody's phone number?" was answered with Soaktest Riley's number (training, 2026-12-22): a
+    contact that only shares a word, or a word in its notes, is another person."""
+    tag = uuid.uuid4().hex[:6].translate(str.maketrans("0123456789", "ghijklmnop"))
+
+    async def add() -> None:
+        async with get_sessionmaker()() as db:
+            db.add(Contact(name=f"Zed{tag} Riley", phone="555-0142", notes="nobody knows him"))
+            db.add(Contact(name=f"Zed{tag} Nobodyson", phone="555-0199"))
+            await db.commit()
+
+    asyncio.run(add())
+    find = lambda q: asyncio.run(registry.call("contacts.find", ToolContext(), {"query": q}))  # noqa: E731
+    nobody = find(f"Zed{tag} Nobody")
+    assert nobody["count"] == 0 and nobody["items"] == [] and "These are other people" in nobody["message"]
+    assert f"Zed{tag} Riley" in nobody["other_people"]
+    riley = find(f"Zed{tag} Riley")
+    assert [c["name"] for c in riley["items"]] == [f"Zed{tag} Riley"] and riley["items"][0]["phone"] == "555-0142"
+    assert {c["name"] for c in find(f"Zed{tag}")["items"]} == {f"Zed{tag} Riley", f"Zed{tag} Nobodyson"}
+    assert find("nobody knows")["count"] >= 1  # words that are no name still search the notes

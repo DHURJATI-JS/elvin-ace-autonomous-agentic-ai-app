@@ -308,7 +308,7 @@ def test_a_chromium_window_gets_a_moment_to_build_its_elements(monkeypatch):
 
 def test_policy_v5_gets_open_document_and_narrowed_ones_do_not():
     v5 = {"version": 5, "allow_commands": list(A.V5_ALLOW_COMMANDS)}
-    assert A.Policy(v5).command_allowed("open_document")[0] and A.Policy(v5).data["version"] == 6
+    assert A.Policy(v5).command_allowed("open_document")[0] and A.Policy(v5).data["version"] == 7  # on to v7
     assert not A.Policy({**v5, "deny_commands": ["open_document"]}).command_allowed("open_document")[0]
     narrowed = A.Policy({"version": 5, "allow_commands": ["open_url"]})
     assert not narrowed.command_allowed("open_document")[0] and narrowed.data["version"] == 5

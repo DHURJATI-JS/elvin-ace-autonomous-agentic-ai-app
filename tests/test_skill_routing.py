@@ -99,6 +99,7 @@ GENERIC = {
     "_FINAL_FAILURE": "error texts of tools", "_NO_ALTERNATIVE": "error texts of tools",
     "_COORD": "claims in an answer",
     "_PASSIVE": "claims in an answer", "_PASSIVE_WAS": "claims in an answer", "_BARE": "claims in an answer",
+    "_NOW_STATE": "claims in an answer: a device state it says it brought about",
     "_TEXTUAL_OBJECT": "claims in an answer", "_PROMISE": "promises in an answer", "_ADMITS_NO_INFO": "an answer that "
     "admits a gap", "_PLACEHOLDER_HOST": "made-up links in an answer", "_PSEUDO_EMBED": "made-up embeds in an answer",
     "_URL": "a web address", "_WHICH_DEVICE": "error text of the device tools",
@@ -109,7 +110,8 @@ GENERIC = {
     "_NUMBER": "numbers", "_HOW_LONG": "questions with numbers", "_WEEKDAY": "the days of the week",
     "_LENGTH": "the length the user wants", "_ANSWERING": "the beginning of an answer",
     "_LEAKED_LABEL": "a heading of the prompt in an answer", "_TEXT_WORK": "work on a text the user gives",
-    "_WANTS_LINK": "asks for an address, so one the model names may stay in the answer"}
+    "_WANTS_LINK": "asks for an address, so one the model names may stay in the answer",
+    "_BARE_HEADING": "a heading left over in an answer after its made-up links were removed"}
 
 
 def _plain_words(source: str) -> set[str]:

@@ -109,7 +109,8 @@ def test_eicar_as_a_picture_is_refused_quarantined_and_never_stored(auth_client,
         assert "Malware detected (Eicar-Test-Signature)" in r.json()["detail"]
     assert messages(auth_client, cid) == []  # nothing was sent, stored or handed to the model
     assert picture_files_named(str(cid)) == []
-    assert drain_jobs() == [] and fake_llm.calls == []
+    drain_jobs()  # only others may be queued: the start of a test app registers files earlier tests left behind
+    assert fake_llm.calls == [] and messages(auth_client, cid) == []
     h = api_headers(auth_client)
     records = auth_client.get("/api/files/quarantine?limit=50", headers=h).json()["items"]
     assert any(r["source"] == "chat" and r["signature"] == "Eicar-Test-Signature" for r in records)

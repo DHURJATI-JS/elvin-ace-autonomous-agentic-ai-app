@@ -133,7 +133,7 @@ def dispatcher(uia=None, *, desk=None, ocr=None, policy=None, os_name="windows")
 def test_policy_v3_defaults_get_the_element_actions(tmp_path):
     v3 = {"version": 3, "allow_commands": list(A.V3_ALLOW_COMMANDS)}
     policy = A.Policy(v3)
-    assert policy.data["version"] == 6  # chained on to v6 (agent 1.5: open_document)
+    assert policy.data["version"] == 7  # chained on to v7 (agent 1.6: Android phones)
     assert all(policy.command_allowed(a)[0] for a in A.ELEMENT_ACTIONS_SINCE_V4)
     narrowed = A.Policy({"version": 3, "allow_commands": ["open_url", "ocr_screen"]})
     assert not narrowed.command_allowed("find_element")[0] and narrowed.data["version"] == 3
@@ -144,10 +144,10 @@ def test_policy_v3_defaults_get_the_element_actions(tmp_path):
     assert A.Policy.load(path).command_allowed("find_element")[0]
     assert json.loads(path.read_text(encoding="utf-8"))["version"] == 3  # the file is never rewritten
     fresh = A.Policy.load(tmp_path / "new.json")
-    assert fresh.data["version"] == 6 and "set_text" in fresh.data["allow_commands"]
+    assert fresh.data["version"] == 7 and "set_text" in fresh.data["allow_commands"]
     for action in ("power", "claude_code", "kill_process"):  # the guards are unchanged
         assert not fresh.command_allowed(action)[0]
-    assert A.VERSION == "1.5.0" and {"find_element", "click_element", "set_text"} <= set(A.ACTIONS)
+    assert A.VERSION == "1.6.0" and {"find_element", "click_element", "set_text"} <= set(A.ACTIONS)
 
 
 def test_features_and_capabilities_follow_uia_and_ocr():

@@ -168,8 +168,8 @@ def test_notes_to_dos_reminders_contacts_and_files_are_found(clean):
     assert len(names(clean, "to-do", "my to-do list")) == 2
     assert names(clean, "reminder", "the reminder about the dentist") == ["Dentist"]
     assert names(clean, "contact", "Riley from my contacts") == ["Riley Stone"]
-    _item, file_id = song(clean, "Report")
-    assert names(clean, "file", "the file report") and names(clean, "file", f"file {file_id} “report.wav”")
+    _item, file_id = song(clean, "Kestrel")  # a word no other test's file has ("report.pdf" of another test made two)
+    assert names(clean, "file", "the file kestrel") and names(clean, "file", f"file {file_id} “kestrel.wav”")
 
 
 def test_memories_are_found_by_what_they_are_about(clean):

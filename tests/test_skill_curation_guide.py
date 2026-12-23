@@ -224,8 +224,8 @@ def test_coding_agents_and_people_are_pointed_to_the_guide():
         assert rule in agents, rule
     assert len(agents.splitlines()) <= 80  # agents read it on every run: keep it short
     assert (ROOT / "CLAUDE.md").read_text(encoding="utf-8").strip() == "@AGENTS.md"
-    readme_md = (ROOT / "README.md").read_text(encoding="utf-8")
-    section = readme_md[readme_md.index("### How do I add, load or write a skill?"):]
+    guide_md = (ROOT / "docs" / "GUIDE.md").read_text(encoding="utf-8")  # the user guide (README: the short tour)
+    section = guide_md[guide_md.index("### How do I add, load or write a skill?"):]
     assert "(docs/SKILL_CURATION_GUIDE.md)" in section[:1300]
 
 

@@ -75,6 +75,16 @@ def test_a_plain_answer_names_no_page_that_nobody_read(answer, shown):
     assert only_known_links(answer, MESSAGES, "Who painted it?") == shown
 
 
+def test_sources_that_nothing_read_are_dropped_also_when_asked_for():
+    """"... and give your sources" answered without a search: three made-up pages (training, 2026-12-23)."""
+    asked = "Search the web for the population of Portugal and give your sources."
+    answer = ("Portugal has about 10.3 million people [1, 2].\n\n**Sources:**\n*   [1] [https://www.example.net/pt]"
+              "(https://www.example.net/pt)\n*   [2] https://www.example.org/pt-pop")
+    assert only_known_links(answer, MESSAGES, asked) == "Portugal has about 10.3 million people."
+    code = "```\n*\n- \n```\n[1] https://www.example.net/x"  # code keeps its lines
+    assert only_known_links(code, MESSAGES, "how do I run it?") == "```\n*\n- \n```"
+
+
 def test_an_address_the_user_asks_for_stays():
     answer = "It is https://www.example.org/."
     assert only_known_links(answer, MESSAGES, "what is the website of the museum?") == answer

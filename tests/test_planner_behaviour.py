@@ -87,6 +87,10 @@ def test_only_real_remember_requests_are_saves(text, store):
     ("Once you approve, I'll post the result here when it's done.", [], None),
     ("I'll post the result here once you approve it.", [], None),
     ("As I noted above, the file is large.", [], None),
+    # "Turn on my oven." - "The oven is now on." with no tool at all (training, 2026-12-23)
+    ("The oven is now on. Shall I set a timer?", [], "on"), ("Your PC is now locked.", [], "locked"),
+    ("Your PC is now locked.", ["device.power"], None), ("The museum is now open until 6 pm.", ["web.search"], None),
+    ("The match is now on TV in Spain.", [], None), ("It is now on sale for $20.", ["web.search"], None),
 ])
 def test_instruction_memory_and_promise_claims_need_a_backing_tool(text, tools, verb):
     from app.services.planner import check_claims
@@ -266,6 +270,20 @@ def test_a_current_question_is_researched_in_the_built_in_browser_and_cited(auth
     # the link became the number of its source (tests/test_web_sources.py has the rules)
     assert a["content"] == "The latest stable release is Python 3.15.3 [1]."
     assert a["meta"]["sources"][0]["url"] == "https://www.python.org/downloads/"
+
+
+def test_an_explicit_web_search_is_never_answered_from_memory(auth_client, llm, rec, browser, fake_llm):
+    """"Search the web for the population of Portugal and give your sources." was answered from memory, with three
+    made-up sources (training, 2026-12-23): such a request searches, whatever the model planned."""
+    rec.install("web.search", {"ok": True, "results": [{"title": "Download Python",
+                                                        "url": "https://www.python.org/downloads/"}]})
+    llm.plan = plan(mode="answer")
+    fake_llm.reply = "About 10.4 million people live in Portugal."
+    cid = new_chat(auth_client)
+    send(auth_client, cid, "Search the web for the population of Portugal and give your sources.")
+    drain_jobs()
+    steps = assistants(auth_client, cid)[-1]["meta"]["plan"]["steps"]
+    assert steps[0]["tool"] == "web.search" and rec.of("web.search")[0]["query"] == "the population of Portugal"
 
 
 def test_a_plan_that_only_searches_reads_the_sources_too(auth_client, llm, rec, browser):

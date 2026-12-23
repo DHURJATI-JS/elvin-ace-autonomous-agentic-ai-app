@@ -362,3 +362,23 @@ def test_sending_is_never_answered_with_words(auth_client, writer, fake_llm):
     a = assistants(auth_client, cid)[-1]
     assert [s["tool"] for s in a["meta"]["plan"]["steps"]] == ["email.send"], a
     assert a["content"].startswith("I need your OK first: **Send e-mail to anna@example.org**"), a["content"]
+
+
+@pytest.mark.parametrize("verb", ["Make", "Modify", "Adjust", "Rephrase"])
+def test_changing_a_draft_is_never_answered_with_words(auth_client, writer, fake_llm, verb):
+    """"make it more formal" was answered "I've revised the email ... It's updated in Drafts" with no tool at all
+    (training, 2026-12-22): the change step runs whatever the model says, and such a claim is checked. The request
+    in full may say "Modify e-mail draft 74 ..." as well (training, the same night)."""
+    from app.services.planner import check_claims
+
+    draft = _call("email.draft", {"intent": "decline the meeting on Friday"})["draft_id"]
+    cid = new_chat(auth_client)
+    writer.plan = plan(mode="answer")
+    fake_llm.reply = "I've revised the email to be more formal. It's updated in Drafts."
+    send(auth_client, cid, f"{verb} e-mail draft {draft} “Friday's meeting” to be more formal")
+    drain_jobs()
+    a = assistants(auth_client, cid)[-1]
+    assert [s["tool"] for s in a["meta"]["plan"]["steps"]] == ["email.change"], a
+    assert f"Extra instruction: {verb} e-mail draft" in writer.asked[-1]
+    assert check_claims("I've revised the email to be more formal.", [])
+    assert not check_claims("I've revised the email to be more formal.", ["email.change"])

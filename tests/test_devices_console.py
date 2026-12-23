@@ -203,17 +203,17 @@ def test_policy_limits_and_refusals():
 
 def test_policy_v4_defaults_get_run_console_but_narrowed_ones_do_not(tmp_path):
     v4 = {"version": 4, "allow_commands": list(A.V4_ALLOW_COMMANDS)}
-    assert A.Policy(v4).data["version"] == 6 and A.Policy(v4).command_allowed("run_console")[0]
+    assert A.Policy(v4).data["version"] == 7 and A.Policy(v4).command_allowed("run_console")[0]
     narrowed = A.Policy({"version": 4, "allow_commands": ["open_url", "screenshot"]})
     assert not narrowed.command_allowed("run_console")[0] and narrowed.data["version"] == 4
     denied = A.Policy({**v4, "deny_commands": ["run_console"]})
     assert not denied.command_allowed("run_console")[0]
     fresh = A.Policy.load(tmp_path / "policy.json")
-    assert fresh.data["version"] == 6 and fresh.section("console")["enabled"] is True
+    assert fresh.data["version"] == 7 and fresh.section("console")["enabled"] is True
     assert {"ipconfig", "sfc", "dism", "chkdsk"} <= set(fresh.section("console")["allowed"])
     example = json.loads((A.Path(A.__file__).parent / "policy.example.json").read_text(encoding="utf-8"))
     assert example["version"] == 6 and "run_console" in example["allow_commands"] and "console" in example
-    assert A.VERSION == "1.5.0" and "run_console" in A.ACTIONS
+    assert A.VERSION == "1.6.0" and "run_console" in A.ACTIONS
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows console programs")

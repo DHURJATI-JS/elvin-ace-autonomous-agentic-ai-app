@@ -189,11 +189,16 @@ class LaunchStub:
 
 
 def make_dispatcher(policy: dict | None = None, *, os_name: str = "windows", fg=None, ocr_lines=None,
-                    runner: FakeRunner | None = None, resolver=None):
+                    runner: FakeRunner | None = None, resolver=None, adb: str | None = None):
+    """``adb``: the path the agent's Android wrapper uses (None: adb is not installed)."""
     agent = load_agent()
-    return agent.Dispatcher(agent.Policy(policy or {}), os_name=os_name, runner=runner or FakeRunner(),
+    pol = agent.Policy(policy or {})
+    runner = runner or FakeRunner()
+    phone = agent.Adb(os_name, runner, pol)
+    phone._binary = adb
+    return agent.Dispatcher(pol, os_name=os_name, runner=runner,
                             screen=FakeScreen(), gui=FakeGui(), ocr=FakeOcr(ocr_lines),
-                            foreground=FakeForeground(fg), resolver=resolver, log_lines=deque(maxlen=50))
+                            foreground=FakeForeground(fg), resolver=resolver, log_lines=deque(maxlen=50), adb=phone)
 
 
 class FakeAgent:

@@ -410,6 +410,46 @@ def test_the_soak_dismisses_the_repeated_tasks_its_own_prompts_started():
     assert posted == ["/api/skills/patterns/1/dismiss", "/api/skills/patterns/2/dismiss"]
 
 
+def test_the_soak_reuses_its_project_and_removes_the_empty_ones():
+    """One new project per 90 chats made, never removed, left 49 nearly empty projects behind - until no project
+    could be made any more (the limit is 50; training, 2026-12-23): the coding marathon failed, and so would you."""
+    import threading
+
+    from scripts.stress.ai_soak import PROJECT_CHATS_MAX, Soak
+
+    soak = object.__new__(Soak)
+    soak.lock, soak.args = threading.Lock(), type("A", (), {"effort": "medium"})()
+    soak.project_id, soak.projects, soak.project_chats, soak.chat_ids = 7, [7], PROJECT_CHATS_MAX, set()
+    projects = [{"id": 7, "chats": 3}, {"id": 8, "chats": 0}, {"id": 9, "chats": 2}, {"id": 1, "chats": 0}]
+    calls: list[tuple[str, str]] = []
+
+    class Response:
+        status_code = 200
+
+        @staticmethod
+        def json():
+            return {"id": 501}
+
+    class FakeApi:
+        password = "secret"
+
+        def json(self, method, path, **_):
+            calls.append((method, path))
+            return {"items": projects} if path == "/api/projects" and method == "GET" else {"id": 99}
+
+        def req(self, method, path, **_):
+            calls.append((method, path))
+            return Response()
+
+    soak.new_chat(FakeApi(), "a case")
+    assert soak.project_id == 7 and soak.project_chats == 4  # 3 chats really left in it: no new project
+    assert ("POST", "/api/projects") not in calls
+    soak.projects = [7, 8, 9]  # this run's projects; 1 belongs to somebody else
+    calls.clear()
+    assert soak.remove_empty_projects(FakeApi()) == 1
+    assert [c for c in calls if c[0] == "POST"] == [("POST", "/api/projects/8/delete")]  # only its empty one
+
+
 def test_local_news_and_market_requests_ask_for_the_local_section():
     """The user's request: local and global sections - "scams near me" / "local news" / "my local market" read the
     local one. The fallback also sent the invalid news category "general"."""

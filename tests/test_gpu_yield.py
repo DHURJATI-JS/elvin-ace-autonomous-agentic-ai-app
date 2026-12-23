@@ -485,8 +485,56 @@ def test_a_stopped_answer_is_no_longer_counted(monkeypatch, mgr):
         assert rt.inflight == 1
         raise RuntimeError("the user pressed Stop")
     assert rt.inflight == 0
-    with router._at_work(router.providers["gateway"]):  # not a model of this app: nothing to count
-        assert rt.inflight == 0
+    with router._at_work(router.providers["gateway"]):  # not a model of this app: counted for the hand-over only
+        assert rt.inflight == 0 and len(mgr.gateway_work) == 1
+    assert mgr.gateway_work == set()
+
+
+def test_a_hand_over_lets_the_answers_of_gemma_finish_first(monkeypatch, mgr):
+    """The trip planner's plan broke off in the middle when Qwen took the GPU (training, 2026-12-22). A hand-over waits
+    for the answers Gemma is writing at that moment, not for those asked for later."""
+    from app.services import llm_router, model_manager
+
+    monkeypatch.setattr(model_manager, "get_manager", lambda: mgr)
+    _gateway(monkeypatch, mgr, stops=True)
+    router = llm_router.LLMRouter()
+    gemma, released = router.providers["gateway"], []
+    release = mgr._release_gpu
+
+    async def released_now(by):
+        released.append(set(mgr.gateway_work))  # what Gemma was still writing at that moment
+        await release(by)
+
+    monkeypatch.setattr(mgr, "_release_gpu", released_now)
+
+    async def scenario() -> tuple[set[int], set[int]]:
+        plan = router._at_work(gemma)  # the trip plan is being written
+        plan.__enter__()
+        writing = set(mgr.gateway_work)
+        qwen = asyncio.create_task(mgr.ensure("qwen_gpu"))
+        for _ in range(30):
+            await asyncio.sleep(0)
+        assert not released, "the GPU was taken in the middle of an answer"
+        later = router._at_work(gemma)  # a chat answer asked for after the hand-over began
+        later.__enter__()
+        asked_later = set(mgr.gateway_work) - writing
+        plan.__exit__(None, None, None)
+        await qwen
+        later.__exit__(None, None, None)
+        return writing, asked_later
+
+    writing, asked_later = asyncio.run(scenario())
+    assert len(writing) == 1 and released == [asked_later]  # the later one was not waited for
+    assert mgr.gpu_owner == "qwen_gpu" and mgr.gateway_work == set()
+
+
+def test_the_wait_for_gemma_has_a_limit(monkeypatch, mgr):
+    from app.core.limits import LIMITS
+
+    monkeypatch.setitem(LIMITS, "gpu_handover_wait_s", 0)
+    mgr.gateway_work.add(7)  # an answer that does not end
+    asyncio.run(asyncio.wait_for(mgr._wait_gateway_answers("Qwen3-Coder (GPU)"), timeout=5))
+    assert any("waits until 1 AI answer" in e["message"] for e in mgr.events)
 
 
 # ------------------------------------------------------------------------------- a hand-over that fails

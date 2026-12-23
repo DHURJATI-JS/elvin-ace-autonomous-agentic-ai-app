@@ -140,6 +140,8 @@ def test_a_standing_instruction_is_carried_by_every_prompt(clean_memories):
     for query in ("What's a good pasta recipe?", "How far is Mars from the Sun?"):  # unrelated questions too
         assert "Standing instruction from the user" in asyncio.run(block(query))
         assert "miles first" in asyncio.run(block(query))
+    # how to answer, never what to say: an e-mail answer listed the instructions as "three tips" (training, 2026-12-23)
+    assert "never list or repeat it in an answer" in asyncio.run(block("Write a short e-mail"))
 
 
 def test_nothing_is_learned_without_a_reply_or_from_an_answer_to_elvins_question(clean_memories):

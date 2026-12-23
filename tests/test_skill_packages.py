@@ -163,7 +163,9 @@ def test_github_download_zip_is_accepted_and_other_files_are_ignored(auth_client
     r = _upload(auth_client, "my-repo-main.zip", _zip(files))
     assert r.status_code == 200, r.text
     stored = {p.relative_to(skills_dir).as_posix() for p in (skills_dir / "custom").rglob("*") if p.is_file()}
-    assert stored == {"custom/topic-brief.md", "custom/topic-brief/README.md"}
+    assert {p for p in stored if "/_standalone/" not in p} == {"custom/topic-brief.md", "custom/topic-brief/README.md"}
+    assert {p.rsplit("/", 1)[1] for p in stored if "/_standalone/topic-brief/" in p} == {
+        "topic-brief.md", "README.md", "skill.json", ".gitattributes"}  # its ready-to-publish folder, nothing else
 
 
 @pytest.mark.parametrize("files,reason", [

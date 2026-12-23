@@ -96,12 +96,12 @@ def _search(client, q: str, **params) -> dict:
 # ------------------------------------------------------------------------------------------------ sources
 def test_sources_are_exactly_the_documented_files_readme_first(docs_root):
     docs = docs_index.discover()
-    assert [d.path for d in docs] == ["README.md", "skills/SKILL_AUTHORING.md", "agent/README.md",
-                                      "extension/README.md", "docs/GUIDE.md", "docs/models/RUNTIMES.md"]
-    assert [d.slug for d in docs] == ["readme", "skill-authoring", "device-agent", "browser-extension", "guide",
+    assert [d.path for d in docs] == ["README.md", "docs/GUIDE.md", "skills/SKILL_AUTHORING.md", "agent/README.md",
+                                      "extension/README.md", "docs/models/RUNTIMES.md"]  # the user guide right after
+    assert [d.slug for d in docs] == ["readme", "guide", "skill-authoring", "device-agent", "browser-extension",
                                       "runtimes"]
     guide = docs_index.get_doc("guide")
-    assert guide.title == "Operator guide" and guide.label == "Operator guide" and guide.group == "Reference"
+    assert guide.title == "Operator guide" and guide.label == "User guide" and guide.group == "Start here"
     assert guide.sha256 == hashlib.sha256((docs_root / "docs/GUIDE.md").read_bytes()).hexdigest()
     assert docs_index.get_doc("prompt") is None and docs_index.get_doc("../.env") is None
 
@@ -352,7 +352,7 @@ def test_docs_page_renders_the_document_nav_search_and_disclaimer(auth_client, d
     assert "js/pages/help.js" in html and " style=" not in html and "onclick" not in html
     payload = _payload(html)
     assert payload["slug"] == "readme" and payload["markdown"] == CORPUS["README.md"] and payload["terms"] == []
-    assert [d["slug"] for d in payload["docs"]][:2] == ["readme", "skill-authoring"]
+    assert [d["slug"] for d in payload["docs"]][:2] == ["readme", "guide"]
     assert 'aria-current="page"' in html and "Overview (README)" in html
     deep = auth_client.get("/help/guide", params={"q": "GPU hand-over"}, headers={"accept": "text/html"})
     assert deep.status_code == 200 and _payload(deep.text)["terms"] == ["hand-ov", "gpu"]
@@ -372,7 +372,7 @@ def test_document_text_cannot_break_out_of_the_page(auth_client, docs_root):
 def test_api_lists_documents_and_returns_markdown_with_anchors(auth_client, docs_root):
     h = api_headers(auth_client)
     body = auth_client.get("/api/help/docs", params={"limit": 2}, headers=h).json()
-    assert [d["slug"] for d in body["items"]] == ["readme", "skill-authoring"]
+    assert [d["slug"] for d in body["items"]] == ["readme", "guide"]
     assert body["next_offset"] == 2 and body["total"] == 6 and body["index"]["chunks"] > 0
     doc = auth_client.get("/api/help/docs/guide", headers=h).json()
     assert doc["markdown"] == CORPUS["docs/GUIDE.md"] and doc["url"] == "/help/guide"
@@ -498,11 +498,11 @@ def test_the_real_documents_answer_the_example_questions(monkeypatch):
             return run(docs_index.search(q, limit=n))["items"]
 
         approvals = top("how do I approve risky actions")
-        assert any(i["doc"] in ("dev-guide", "readme", "tools") for i in approvals)
+        assert any(i["doc"] in ("dev-guide", "readme", "guide", "tools") for i in approvals)
         assert all("approv" in i["snippet"].lower() for i in approvals)
-        # The README's architecture section and the runtime guide both explain the hand-over.
+        # The user guide's architecture section and the runtime guide both explain the hand-over.
         gpu = top("GPU hand-over")
-        assert all(i["doc"] in ("readme", "runtimes", "dev-guide") for i in gpu)
+        assert all(i["doc"] in ("readme", "guide", "runtimes", "dev-guide") for i in gpu)
         assert any("gpu" in i["anchor"] for i in gpu)
         assert any(i["doc"] == "runtimes" and "gpu" in i["anchor"] for i in top("GPU hand-over", 8))
         # The README's usage section (which points to the guide) or the authoring guide itself, the guide in view.

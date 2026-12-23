@@ -260,6 +260,7 @@ def test_files_that_must_not_be_committed(check, tmp_path, monkeypatch):
         ".env.local": "X=1\n", "keys/id_rsa": "x\n", "release.zip": b"PK\x03\x04", "blob.dat": b"\x00\x01\x02",
         "img/logo.png": png_with_metadata, "img/ok.png": b"\x89PNG\r\n\x1a\n\x00\x00", "app/x.py": "x = 1\n",
         "docs/media/demo.webm": b"\x1aE\xdf\xa3\x00\x00", "docs/media/mine.webm": b"\x1aE\xdf\xa3" + png_with_metadata,
+        ".github/dependabot.yml": "version: 2\n", ".github/workflows/no-dependabot.yml": "name: No Dependabot\n",
     }.items():
         write(tmp_path, rel, content)
     kinds = found(scan(check, tmp_path))
@@ -269,7 +270,8 @@ def test_files_that_must_not_be_committed(check, tmp_path, monkeypatch):
         ("server.log", "file:log"), ("PROMPT.md", "file:private"), ("data/state.json", "file:runtime-data"),
         (".env.local", "file:secret-file"), ("keys/id_rsa", "file:secret-file"), ("release.zip", "file:archive"),
         ("blob.dat", "file:binary"), ("img/logo.png", "personal:home-path"),
-        ("docs/media/mine.webm", "personal:home-path")}  # a demo video may stay, but never with this PC in it
+        ("docs/media/mine.webm", "personal:home-path"),  # a demo video may stay, but never with this PC in it
+        (".github/dependabot.yml", "file:dependabot")}  # Dependabot is switched off for this project
 
 
 def test_training_folder_rules(check, tmp_path):
@@ -297,3 +299,11 @@ def test_exit_codes_and_clean_report(check, tmp_path, capsys):
     assert code == 1 and "PROMPT.md" in out and "file:private" in out
     code, _ = run_main(check, capsys, "--root", str(tmp_path / "missing"))
     assert code == 2
+
+
+def test_dependabot_stays_switched_off():
+    """The user: "make sure Dependabot doesn't run on this project at all" (2026-12-22). No config file switches its
+    version updates on, and the workflow that closes its pull requests is there."""
+    assert not list((ROOT / ".github").glob("dependabot.y*ml"))
+    workflow = (ROOT / ".github" / "workflows" / "no-dependabot.yml").read_text(encoding="utf-8")
+    assert "github.actor == 'dependabot[bot]'" in workflow and "gh pr close" in workflow

@@ -148,6 +148,17 @@ def test_the_prompt_asks_for_numbers_dates_and_disagreement():
     prompt = ws.prompt_block(RUNS)
     assert "[1] [Download Python](https://www.python.org/downloads/)" in prompt and "Only [1] to [3] exist" in prompt
     assert "say which date they are from" in prompt and "If the sources disagree" in prompt
+    # "The latest stable version of Node.js is v26 [2]" while the page gave the whole number (training, 2026-12-22)
+    assert "a version with all its parts" in prompt
+
+
+def test_a_read_page_keeps_what_its_search_result_said():
+    """"Get Node.js v26.15.1 LTS" stood in the search result, while the passages of the page only had "v26" - and so
+    had the answer (training, 2026-12-23)."""
+    hit = {"title": "Download Node.js", "url": DOWNLOADS, "snippet": "Get Node.js v26.15.1 LTS for Windows."}
+    prompt = ws.prompt_block([found(hit), page(DOWNLOADS, "Download Node.js", "Node.js v26 is the current LTS.")])
+    assert "Its search result said: Get Node.js v26.15.1 LTS for Windows." in prompt
+    assert prompt.index("v26.15.1") < prompt.index("Node.js v26 is the current LTS.")
 
 
 def test_the_model_gets_the_passages_that_matter_not_the_top_of_the_page():

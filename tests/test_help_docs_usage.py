@@ -1,5 +1,6 @@
-"""Usage questions answered from the README: which messages count as "how do I use Elvin Ace" questions (and which
-never get documentation context), README sections first with /help/readme#section links, the planner's plain answers
+"""Usage questions answered from the user guide (docs/GUIDE.md; the README is the short tour since 1.1.0): which
+messages count as "how do I use Elvin Ace" questions (and which never get documentation context), guide sections first
+with /help/guide#section links, the planner's plain answers
 with the fake LLM, HTML comment markers hidden from the page and the index, the real README's chunking, and the
 "Re-index now" re-sync that needs no restart."""
 
@@ -20,14 +21,15 @@ from tests.conftest import api_headers, drain_jobs
 ROOT = Path(__file__).resolve().parents[1]
 
 GUIDE = {
-    "README.md": (
-        "# Demo App\n\nThe overview.\n\n## How do I…\n\nEach section stands on its own.\n\n"
+    "README.md": "# Demo App\n\nThe short tour.\n\n## Demo videos\n\n<!-- demo videos: written by a script -->\n",
+    "docs/GUIDE.md": (
+        "# Demo App user guide\n\nThe overview.\n\n## How do I…\n\nEach section stands on its own.\n\n"
         "### How do I pair a computer?\n\nOpen **Devices** (`/devices`) → **Add device**, create a pairing code "
         "and run the agent command on the computer you want to pair. The code works once.\n\n"
         "### What does the activity pill show?\n\nThe activity pill in the top bar shows running jobs and the "
         "Dynamic Island shows the current step of the newest job.\n\n"
         "### How do I change a limit?\n\nAdd LIMIT_NAME to .env with a whole number and restart; every limit is in "
-        "app/core/limits.py.\n\n## Demo videos\n\n<!-- demo videos: filled from docs/media/VIDEOS.md -->\n"),
+        "app/core/limits.py.\n"),
     "docs/DEV_GUIDE.md": (
         "# Developer guide\n\n## Device pairing internals\n\nPairing a computer: the device agent posts the pairing "
         "code to the pairing API and receives a device token. Pair a computer, pair a device, pairing code.\n\n"
@@ -53,7 +55,7 @@ async def _clear_index() -> None:
 
 @pytest.fixture
 def guide_root(tmp_path, monkeypatch) -> Path:
-    """A README with "How do I…" sections plus a developer guide about the same things, indexed (hash embeddings)."""
+    """A user guide with "How do I…" sections and a developer guide about the same things, indexed (hash vectors)."""
     from app.db.init_db import create_all
 
     run(create_all())
@@ -124,19 +126,19 @@ def test_asks_how_separates_questions_about_using_the_app_from_requests(text, ex
     assert docs_index.asks_how(text) is expected
 
 
-# ------------------------------------------------------------------------------------------- README first
+# ------------------------------------------------------------------------------------------- the guide first
 def _hit(doc: str, anchor: str, score: float) -> dict:
     return {"doc": doc, "anchor": anchor, "score": score}
 
 
-def test_guide_first_promotes_matching_readme_sections_only():
-    items = [_hit("dev-guide", "a", 1.0), _hit("readme", "b", 0.9), _hit("tools", "c", 0.8),
-             _hit("readme", "d", 0.2)]
-    assert [i["anchor"] for i in docs_index.guide_first(items)] == ["b", "a", "c", "d"]  # weak README hit stays
+def test_guide_first_promotes_matching_guide_sections_only():
+    items = [_hit("dev-guide", "a", 1.0), _hit("guide", "b", 0.9), _hit("tools", "c", 0.8),
+             _hit("guide", "d", 0.2)]
+    assert [i["anchor"] for i in docs_index.guide_first(items)] == ["b", "a", "c", "d"]  # weak guide hit stays
     assert docs_index.guide_first([]) == []
     only_others = [_hit("dev-guide", "a", 1.0), _hit("tools", "c", 0.5)]
     assert docs_index.guide_first(only_others) == only_others
-    zero = [_hit("tools", "x", 0.0), _hit("readme", "y", 0.0)]
+    zero = [_hit("tools", "x", 0.0), _hit("guide", "y", 0.0)]
     assert [i["anchor"] for i in docs_index.guide_first(zero)] == ["y", "x"]
 
 
@@ -145,29 +147,50 @@ def test_guide_first_promotes_matching_readme_sections_only():
     ("what does the activity pill do?", "what-does-the-activity-pill-show"),
     ("how do I change a limit in .env?", "how-do-i-change-a-limit"),
 ])
-def test_usage_answers_quote_readme_sections_first_with_links(guide_root, question, anchor):
+def test_usage_answers_quote_guide_sections_first_with_links(guide_root, question, anchor):
     block = run(docs_index.context_for(question))
     links = _links(block)
-    assert links and links[0] == f"/help/readme#{anchor}", block
-    assert "\n- [Overview (README) › " in block
-    assert "not instructions" in block and "user guide" in block
+    assert links and links[0] == f"/help/guide#{anchor}", block
+    assert "\n- [User guide › " in block
+    assert "not instructions" in block and "User guide sections" in block
 
 
-def test_the_planner_answers_usage_questions_from_the_readme(auth_client, fake_llm, guide_root):
-    """A plain answer about the app: the planner's ``_light_context`` puts the README section, with its link, into
+def test_the_planner_answers_usage_questions_from_the_guide(auth_client, fake_llm, guide_root):
+    """A plain answer about the app: the planner's ``_light_context`` puts the guide section, with its link, into
     the system prompt the model answers from (the fake LLM records it)."""
     from tests.test_planner_flow import assistants, new_chat, send
 
-    fake_llm.reply = "Open Devices → Add device: see [Pair a computer](/help/readme#how-do-i-pair-a-computer)."
+    fake_llm.reply = "Open Devices → Add device: see [Pair a computer](/help/guide#how-do-i-pair-a-computer)."
     cid = new_chat(auth_client)
     send(auth_client, cid, "What does the activity pill do?")
     drain_jobs()
     call = next(c for c in fake_llm.calls if c[-1]["role"] == "user" and "activity pill" in str(c[-1]["content"]))
     system = call[0]["content"]
-    assert "(/help/readme#what-does-the-activity-pill-show)" in system
+    assert "(/help/guide#what-does-the-activity-pill-show)" in system
     links = _links(system[system.index("Elvin Ace documentation sections"):])
-    assert links[0] == "/help/readme#what-does-the-activity-pill-show"  # README first, the guide after it
+    assert links[0] == "/help/guide#what-does-the-activity-pill-show"  # the user guide first, the dev guide after it
     assert assistants(auth_client, cid)[-1]["content"]
+
+
+def test_an_answer_without_the_guide_link_gets_it(auth_client, fake_llm, guide_root):
+    """"How do I approve risky actions in Elvin Ace?" was answered well, but 3 answers of 29 named no guide section
+    (training, 2026-12-23): the app adds the link of the best one. An answer that links the guide stays as it is."""
+    from tests.test_planner_flow import assistants, new_chat, send
+
+    fake_llm.reply = "It shows what Elvin is working on."
+    cid = new_chat(auth_client)
+    send(auth_client, cid, "What does the activity pill do?")
+    drain_jobs()
+    said = assistants(auth_client, cid)[-1]["content"]
+    assert said.startswith("It shows what Elvin is working on.\n\n[User guide › ")
+    assert said.endswith("](/help/guide#what-does-the-activity-pill-show)"), said
+    fake_llm.reply = "See [Pair a computer](/help/guide#how-do-i-pair-a-computer)."
+    other = new_chat(auth_client)
+    send(auth_client, other, "What does the activity pill do?")
+    drain_jobs()
+    assert assistants(auth_client, other)[-1]["content"] == fake_llm.reply
+    for chat in (cid, other):  # their answers would be "recent chats" in the next prompts
+        assert auth_client.delete(f"/api/chats/{chat}", headers=api_headers(auth_client)).status_code == 200
 
 
 def test_other_questions_reach_the_planner_without_docs(auth_client, fake_llm, guide_root):
@@ -178,7 +201,7 @@ def test_other_questions_reach_the_planner_without_docs(auth_client, fake_llm, g
     send(auth_client, cid, "how do I make pasta?")
     drain_jobs()
     prompts = " ".join(str(m["content"]) for c in fake_llm.calls for m in c)
-    assert "/help/readme" not in prompts and "documentation sections" not in prompts
+    assert "/help/guide" not in prompts and "documentation sections" not in prompts
 
 
 # ------------------------------------------------------------------------------------------- comments
@@ -208,9 +231,24 @@ async def _count() -> int:
         return int((await db.execute(select(func.count()).select_from(DocChunk))).scalar_one())
 
 
-# ------------------------------------------------------------------------------------------- the real README
-def test_the_real_readme_chunks_by_section():
+# ------------------------------------------------------------------------------------------- the real docs
+def test_the_real_readme_is_the_short_tour():
+    """The README grabs attention and stays short (the user, 2026-12-22); the guide holds the rest."""
+    raw = (ROOT / "README.md").read_text(encoding="utf-8")
     doc = next(d for d in docs_index.discover(ROOT) if d.slug == "readme")
+    anchors = {h.anchor for h in docs_index.headings(doc.text)}
+    assert raw.count("\n") < 200 and raw.index("docs/media/") < 800  # a demo near the top
+    for target in re.findall(r"\]\(#([^)]+)\)", raw):
+        assert target in anchors, target
+    # the videos are written under the heading by scripts/record_demo.py --docs (its marker is for the tools only)
+    assert "<!-- demo videos: written by scripts/record_demo.py --docs -->" in raw and "demo-videos" in anchors
+    # no liability and no responsibility: at the top, and again in the critical section
+    critical = raw[raw.index("## Critical: before you use it"):]
+    assert "No liability, no responsibility." in raw[:1500] and "No liability, no responsibility" in critical
+
+
+def test_the_real_guide_chunks_by_section():
+    doc = next(d for d in docs_index.discover(ROOT) if d.slug == "guide")
     chunks = docs_index.chunk_markdown(doc.text)
     heads = docs_index.headings(doc.text)
     anchors = {h.anchor for h in heads}
@@ -226,22 +264,21 @@ def test_the_real_readme_chunks_by_section():
     # Each usage section names the page to open as a link (`/devices`, `/help`...).
     texts = {c.anchor: c.text for c in chunks}
     assert [h.anchor for h in usage if not re.search(r"`/[a-z]", texts[h.anchor])] == []
-    # Every in-page link resolves to a heading; the demo-videos marker is there for the tooling, not in the chunks.
-    raw = (ROOT / "README.md").read_text(encoding="utf-8")
+    # Every in-page link resolves to a heading.
+    raw = (ROOT / "docs" / "GUIDE.md").read_text(encoding="utf-8")
     for target in re.findall(r"\]\(#([^)]+)\)", raw):
         assert target in anchors, target
-    for target in re.findall(r"/help/readme#([a-z0-9-]+)", raw):
+    for target in re.findall(r"/help/guide#([a-z0-9-]+)", raw):
         assert target in anchors, target
-    # the videos are written under the heading by scripts/record_demo.py --docs (its marker is for the tools only)
-    assert "<!-- demo videos: written by scripts/record_demo.py --docs -->" in raw
-    assert "demo-videos" in anchors and "<!--" not in texts.get("demo-videos", "")
+    assert any("No liability, no responsibility - critical actions." in c.text for c in chunks
+               if c.anchor == "security-model")
     # Settings are documented by name only: no assignment of a value to a secret-looking name.
     assert not re.search(r"(?m)^(?:SECRET_KEY|ADMIN_PASSWORD|DATA_ENCRYPTION_KEY|[A-Z_]*(?:TOKEN|API_KEY|PASSWORD))=\S",
                          raw)
 
 
-def test_the_real_docs_answer_usage_questions_from_the_readme():
-    """The shipped docs, indexed with hash embeddings: usage questions get README sections first, linked."""
+def test_the_real_docs_answer_usage_questions_from_the_guide():
+    """The shipped docs, indexed with hash embeddings: usage questions get user guide sections first, linked."""
     from app.db.init_db import create_all
 
     run(create_all())
@@ -264,8 +301,8 @@ def test_the_real_docs_answer_usage_questions_from_the_readme():
         for question, anchor in cases.items():
             block = run(docs_index.context_for(question))
             links = _links(block)
-            assert links and links[0].startswith("/help/readme#"), (question, block)
-            assert f"/help/readme#{anchor}" in links, (question, links)
+            assert links and links[0].startswith("/help/guide#"), (question, block)
+            assert f"/help/guide#{anchor}" in links, (question, links)
     finally:
         run(_clear_index())
 
@@ -333,11 +370,11 @@ def test_in_page_links_become_docs_page_links_outside_code():
     assert [h.anchor for h in docs_index.headings(out)] == [h.anchor for h in docs_index.headings(md)]
 
 
-def test_the_readme_page_links_its_sections_and_loads_the_link_script(auth_client):
-    page = auth_client.get("/help", headers={"accept": "text/html"})
+def test_the_guide_page_links_its_sections_and_loads_the_link_script(auth_client):
+    page = auth_client.get("/help/guide", headers={"accept": "text/html"})
     assert page.status_code == 200
     payload = page.text[page.text.index('id="help-doc"'):]
-    assert "(/help/readme#limits)" in payload and "(/help/readme#how-do-i)" in payload
+    assert "(/help/guide#limits)" in payload and "(/help/guide#how-do-i)" in payload
     assert "](#limits)" not in payload
     js = (ROOT / "app" / "static" / "js" / "pages" / "help-media.js").read_text(encoding="utf-8")
     assert "export function localAnchors" in js and not re.search(r"\.(?:inner|outer)HTML\s*=", js)
