@@ -78,6 +78,39 @@ async function loadOverview() {
   } catch { /* offline */ }
 }
 
+/* ------------------------------------------------------------------ Android phones (agent 1.6+) */
+const PHONE_STATE = { device: "ready", unauthorized: "tap Allow on the phone", offline: "offline" };
+function phonesBlock(d) {
+  const phones = d.phones || [];
+  if (!phones.length) return null;
+  return el("ul", { class: "text-xs space-y-0.5", "aria-label": "Android phones connected to this computer" },
+    phones.map((p) => el("li", { class: "flex items-center gap-1.5 min-w-0" },
+      el("span", { class: `size-2 rounded-full shrink-0 ${p.state === "device" ? "bg-ok" : "bg-warn"}` }),
+      el("span", { class: "font-medium truncate", text: p.model }),
+      el("span", { class: "text-ink-faint", text: `${p.transport === "wifi" ? "Wi-Fi" : "USB"} · ${PHONE_STATE[p.state] || p.state}` }))));
+}
+async function phoneCommand(d, action, args) {
+  const sent = await api.post(`/api/devices/${d.id}/commands`, { action, args });
+  for (let i = 0; i < 90; i += 1) {
+    const c = await api.get(`/api/devices/commands/${sent.id}`);
+    if (!["sent", "pending"].includes(c.status)) return c;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  return { status: "timeout", error: "the computer did not answer" };
+}
+async function pairPhone(d) {
+  const host = await promptDialog("Pair a phone over Wi-Fi (1/3)", { label: "On the phone: Developer options → Wireless debugging → Pair device with pairing code. The address and port it shows:", value: "" });
+  if (!host) return;
+  const code = await promptDialog("Pair a phone over Wi-Fi (2/3)", { label: "The six-digit pairing code the phone shows:", value: "" });
+  if (!code) return;
+  const paired = await phoneCommand(d, "android_pair", { host: host.trim(), code: code.trim() });
+  if (paired.status !== "ok") { toast(paired.error || "Pairing failed", { level: "warn" }); return; }
+  const connect = await promptDialog("Pair a phone over Wi-Fi (3/3)", { label: "Paired. Now the address and port at the top of the Wireless debugging screen:", value: host.trim().split(":")[0] + ":" });
+  if (!connect) return;
+  const done = await phoneCommand(d, "android_connect", { host: connect.trim() });
+  toast(done.status === "ok" ? "Phone connected - it shows here within half a minute" : (done.error || "Not connected"), { level: done.status === "ok" ? "success" : "warn" });
+}
+
 /* ------------------------------------------------------------------ device cards */
 function deviceCard(d) {
   S.devices.set(d.id, d);
@@ -95,6 +128,7 @@ function deviceCard(d) {
         el("div", { class: "text-xs text-ink-faint truncate", text: [d.os, d.hostname, d.last_ip].filter(Boolean).join(" · ") || "details arrive when it connects" })),
       statusBadge(d)),
     el("div", { class: "text-xs text-ink-muted", text: statsLine(d) }),
+    phonesBlock(d),
     caps.length ? el("div", { class: "flex flex-wrap gap-1" },
       caps.slice(0, 8).map((c) => el("span", { class: "badge", text: c.replace(/_/g, " ") })),
       caps.length > 8 ? el("span", { class: "badge", text: `+${caps.length - 8}` }) : null) : null,
@@ -105,6 +139,11 @@ function deviceCard(d) {
     const control = el("button", { title: selected ? "The panel below controls this device" : "Show the controls for this device below", class: "btn btn-sm", type: "button", text: selected ? "Controlling" : "Control" });
     control.addEventListener("click", () => select(d.id));
     actions.append(control);
+    if (caps.includes("android_pair") && d.online) {
+      const pair = el("button", { title: "Connect an Android phone to this computer over Wi-Fi (wireless debugging, Android 11+)", class: "btn-ghost btn-xs", type: "button", text: "Pair a phone…" });
+      pair.addEventListener("click", () => pairPhone(d).catch(fail));
+      actions.append(pair);
+    }
   } else {
     actions.append(el("a", { title: "This browser is used from the built-in browser's page", class: "btn btn-sm", href: "/browser", text: "Open Browser page" }));
   }

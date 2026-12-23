@@ -128,6 +128,19 @@
     </details>
   </section>
 
+  <section id="security" class="card p-5 space-y-3" aria-labelledby="security-title">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h3 id="security-title" class="font-semibold flex items-center gap-2">{{ icon("shield", "size-5 text-brand-400") }} Security of Elvin itself</h3>
+      <span id="audit-badge" class="badge" title="The result of the last check"></span>
+    </div>
+    <p class="text-sm text-ink-muted">Elvin checks its own packages - the Python packages it runs with and the libraries its pages ship - for known vulnerabilities, and warns you in the bell when one turns up. <span id="audit-every"></span> Only package names and versions are sent to <a class="underline" href="https://osv.dev" target="_blank" rel="noopener noreferrer" title="The open vulnerability database Elvin asks">OSV.dev</a>, nothing about you.</p>
+    <div class="flex flex-wrap items-center gap-3">
+      <button title="Look up every package of Elvin in the vulnerability database now" class="btn btn-sm" id="audit-run" type="button">Check now</button>
+      <span id="audit-summary" class="text-sm" aria-live="polite"></span>
+    </div>
+    <ul id="audit-findings" class="divide-y divide-line text-sm"></ul>
+  </section>
+
   <section id="danger" class="card p-5 space-y-3 border-bad/40">
     <h3 class="font-semibold text-bad flex items-center gap-2">{{ icon("trash", "size-5") }} Global reset</h3>
     <p class="text-sm">Empties the <strong>entire database</strong>: chats, projects, messages, memories, notes, to-dos, reminders, contacts, mail, files index and versions, jobs, approvals, news, visualizations, devices, API keys, saved passwords, settings, stress results and logs - on every device.</p>
@@ -135,8 +148,10 @@
     <label class="flex items-center gap-3 text-sm"><input title="Also move your workspace files to the recycle folder" type="checkbox" id="reset-files" class="size-4 accent-bad"> Also move the workspace files and file versions to the recycle folder</label>
     <p class="text-xs text-ink-faint">You will be asked for your password, to type {{ confirm_word }}, and then once more whether you are absolutely sure.</p>
     <button title="Empty the whole database. There is no undo: you confirm with your password first" class="btn btn-danger" id="reset-btn" type="button">Reset everything…</button>
+    <p class="text-xs text-ink-faint" id="danger-liability"><strong>No liability, no responsibility.</strong> Elvin Ace is provided "as is", without any warranty. Its author and contributors accept no liability and no responsibility for any loss of data, damage or cost from a reset, or from anything you approve, run or let it do. You decide and act on your own responsibility. <a class="underline" href="/legal" title="The full disclaimer and terms of use">Disclaimer</a></p>
   </section>
 </div>
 {% endblock %}
 {% block scripts %}<script type="module" src="{{ static('js/pages/settings.js') }}" nonce="{{ csp_nonce }}"></script>
-<script type="module" src="{{ static('js/pages/settings-location.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}
+<script type="module" src="{{ static('js/pages/settings-location.js') }}" nonce="{{ csp_nonce }}"></script>
+<script type="module" src="{{ static('js/pages/settings-security.js') }}" nonce="{{ csp_nonce }}"></script>{% endblock %}
