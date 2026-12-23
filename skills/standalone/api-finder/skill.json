@@ -1,0 +1,32 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "api-finder",
+  "version": "1.1.0",
+  "title": "API finder",
+  "description": "Searches the web for API-based alternatives - official APIs, SDKs, CLIs, webhooks - to complex manual tasks and summarises the options with sources.",
+  "category": "research",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [],
+    "tools": [
+      "api.find_alternative",
+      "web.fetch"
+    ]
+  },
+  "files": {
+    "skill": "api-finder.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "api-finder.md": "0db2da6308df70f147f6664ecb68a65a7c61175b6daa06f85a428fe87b0fadd8",
+    "README.md": "feb4a641e0c7d179dcf9b1da6017ebad2c6a50fe94138896014eab2c80b98e56"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "fdb95c8564a2ebed30f05f7076e2216c1ec9b4b159de06bfd89600acd72a776c"
+  }
+}

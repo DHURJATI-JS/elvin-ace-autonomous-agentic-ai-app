@@ -53,7 +53,7 @@ Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), free for 
 
 ## Version
 
-Version **1.0.0** · built-in skill, file `weather-report.md` · needs Elvin Ace 1.0.0 or newer
+Version **1.0.1** · built-in skill, file `weather-report.md` · needs Elvin Ace 1.0.0 or newer
 
 ## Routing
 

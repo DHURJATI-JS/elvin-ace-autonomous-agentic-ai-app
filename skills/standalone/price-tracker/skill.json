@@ -1,0 +1,36 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "price-tracker",
+  "version": "1.1.0",
+  "title": "Price tracker",
+  "description": "Tracks product prices from product pages - reading details with OCR when needed - keeps a price history chart and alerts you when a target price is reached.",
+  "category": "shopping",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [
+      "browser",
+      "ocr"
+    ],
+    "tools": [
+      "browser.open",
+      "browser.ocr",
+      "products.track"
+    ]
+  },
+  "files": {
+    "skill": "price-tracker.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "price-tracker.md": "d4d07447968816f97847a966c733faedff79a58e38e8933b9c7ec3a796587614",
+    "README.md": "ec062def3e9296bc8bbb9eb1b1c5f149b3cc6803330a0f899e62f8b67a0e2051"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "5ac4ca8c6650246afe9d8e5682724b216457c73dc26f8326ab992e30b390ef08"
+  }
+}

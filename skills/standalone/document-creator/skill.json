@@ -1,0 +1,35 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "document-creator",
+  "version": "1.1.2",
+  "title": "Document creator",
+  "description": "Creates documents, spreadsheets and slide decks from a brief, optionally with FLUX images and backgrounds; slides open in slideshow mode.",
+  "category": "documents",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [],
+    "tools": [
+      "office.create_document",
+      "office.create_sheet",
+      "office.create_slides",
+      "office.edit",
+      "office.export"
+    ]
+  },
+  "files": {
+    "skill": "document-creator.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "document-creator.md": "42670284c9ab3b44f4446beef02690c685e5b51da77235276db97f05301cd407",
+    "README.md": "3f23af98443c583d709d373c1208d81bbf44261c5e9987b184760e64800ca075"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "e432f1781849ae72d189341b97e4243ab3acd195c47ce9b312f9c3fa08f1db93"
+  }
+}

@@ -212,6 +212,7 @@ class Soak:
         self.chat_ids: set[int] = set()
         self.draft_ids: set[int] = set()  # e-mails the AI wrote in this run (they need not hold the marker)
         self.project_id: int | None = None
+        self.projects: list[int] = []  # the projects this run made: the empty ones are removed at the end
         self.project_chats = 0  # chats created in the current project (the app allows 100 per project)
         self.kept: list[int] = []  # chats of failed cases, kept for review (KEEP_FAILED_CHATS at most)
         self.error_streak = 0
@@ -283,12 +284,27 @@ class Soak:
             "name": f"AI soak test {datetime.now():%Y-%m-%d %H:%M:%S}",
             "description": "Chats of the real-AI soak test (scripts/stress/ai_soak.py). Safe to delete."})
         self.project_id = int(project["id"]) if project and "id" in project else None
+        if self.project_id is not None:
+            self.projects.append(self.project_id)
         self.project_chats = 0
+
+    def chats_in_project(self, api: Api) -> int | None:
+        """How many chats the current project really holds: the chats of passed cases are deleted as the run goes."""
+        got = api.json("GET", "/api/projects") or {}
+        rows = got.get("items", got) if isinstance(got, dict) else got
+        found = next((p for p in rows or [] if isinstance(p, dict) and p.get("id") == self.project_id), None)
+        return int(found["chats"]) if found and str(found.get("chats", "")).isdigit() else None
 
     def new_chat(self, api: Api, label: str) -> int:
         with self.lock:
             if self.project_chats >= PROJECT_CHATS_MAX:  # the app allows 100 chats per project
-                self.new_project(api)
+                # A new project only when this one is really full: one for every 90 chats left 49 nearly empty
+                # projects behind, until no project could be made any more (limit 50; training, 2026-12-23)
+                held = self.chats_in_project(api) if self.project_id is not None else None
+                if held is not None and held < PROJECT_CHATS_MAX:
+                    self.project_chats = held
+                else:
+                    self.new_project(api)
             self.project_chats += 1
             project_id = self.project_id
         r = api.req("POST", "/api/chats", json={"title": f"[soak] {label}"[:200], "project_id": project_id,
@@ -615,7 +631,21 @@ class Soak:
             if api.req("DELETE", f"/api/memories/{int(m['id'])}", ok=(200, 404)) is not None:
                 report["memories_removed"][m.get("kind") or "?"] += 1
         report["memories_removed"] = dict(report["memories_removed"])
+        report["items"]["project"] = self.remove_empty_projects(api)
         return report
+
+    def remove_empty_projects(self, api: Api) -> int:
+        """The projects this run made and emptied; one with kept chats of failed cases stays for review."""
+        got = api.json("GET", "/api/projects") or {}
+        rows = got.get("items", got) if isinstance(got, dict) else got
+        empty = [int(p["id"]) for p in rows or [] if isinstance(p, dict) and p.get("id") in self.projects
+                 and str(p.get("chats", "")) == "0"]
+        removed = 0
+        for project_id in empty:
+            r = api.req("POST", f"/api/projects/{project_id}/delete",
+                        json={"delete_files": True, "password": api.password}, ok=(200, 204, 404))
+            removed += r is not None and r.status_code in (200, 204)
+        return removed
 
     # ------------------------------------------------------------------ main loop
     def worker(self, wid: int, user: str, password: str) -> None:

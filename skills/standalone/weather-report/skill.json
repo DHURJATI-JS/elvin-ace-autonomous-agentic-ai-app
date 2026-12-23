@@ -1,0 +1,32 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "weather-report",
+  "version": "1.0.1",
+  "title": "Weather report",
+  "description": "The weather right now and the forecast for the coming days, for your city or any other place, from a weather service.",
+  "category": "travel",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [],
+    "tools": [
+      "text.fields",
+      "weather.forecast"
+    ]
+  },
+  "files": {
+    "skill": "weather-report.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "weather-report.md": "85903301f3fb050a991565eaed44f56bebac10b50d0a0d6b039d5744556c8ef8",
+    "README.md": "8e74ac7713a85262753c1f330bb9a5d9671f0b25ef9714bd6b09722152aa643f"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "5635caa211c24da118505184f6d31b5c3ca594955e893df673597b80609c0e86"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "file-manager",
+  "version": "1.2.1",
+  "title": "File manager",
+  "description": "Simple, safe file functions inside the workspace: find, list, open, read, create, edit, move, rename, delete, versions and restore - the AI reads a file only after you confirm its preview.",
+  "category": "files",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [],
+    "tools": [
+      "files.search",
+      "files.list",
+      "files.request_access",
+      "files.read",
+      "files.create",
+      "files.write",
+      "files.move",
+      "files.rename",
+      "files.delete",
+      "files.versions",
+      "files.restore"
+    ]
+  },
+  "files": {
+    "skill": "file-manager.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "file-manager.md": "ce5275ae7a57e261859127c899057cccff42b1e7e81e77a27f16c37267b0c831",
+    "README.md": "d6329a1dd6949159d4d02bceae7b8834ac919e000940b2bc1455e3bbfc99340a"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "d3de466feb98be34443fc87c3d1b777523b3e5b23a2a0b92d0c5bcf9d0d55e4e"
+  }
+}

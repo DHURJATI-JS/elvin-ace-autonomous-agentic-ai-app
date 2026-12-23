@@ -1,0 +1,33 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "code-agent",
+  "version": "1.1.0",
+  "title": "Code agent",
+  "description": "Runs the Elvin coding agent on your projects: plans, edits, tests and reviews code with Qwen3-Coder; running commands needs approval.",
+  "category": "code",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [],
+    "tools": [
+      "code.task",
+      "code.scan_vulns",
+      "code.run"
+    ]
+  },
+  "files": {
+    "skill": "code-agent.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "code-agent.md": "1cefbb8dfb51ac9c2375a42ad2205e409ab063cb1406588732d63df5588b35bd",
+    "README.md": "2b98c846d32309a57acf6ac0b4808f4ebd07dffe2e77b99ccf958246f173b2d1"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "c34b9d0556de2192e50ba6793fd900d6fc4b7d6652197806827692cbcdae1f19"
+  }
+}

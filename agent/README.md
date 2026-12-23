@@ -202,6 +202,27 @@ answers it. The elevated run is `powershell Start-Process -Verb RunAs` of `cmd /
 file>" 2>&1"`, built only from the validated parts; the agent reads the temp file back (sfc writes UTF-16) and
 deletes it. A declined prompt is reported as "nothing ran".
 
+### Android phones (`android_*`, agent 1.6)
+
+A phone or tablet with Android is controlled **through** a computer that runs this agent, with Google's adb:
+
+1. Put **platform-tools** on that computer (Android SDK Platform Tools from developer.android.com): adb on PATH, a
+   `platform-tools` folder next to `elvin_agent.py`, or its full path in `policy.json` → `"android": {"adb": "..."}`.
+2. On the phone: Settings → About phone → tap **Build number** 7 times; then Developer options → **USB debugging**.
+   Plug it in and tap **Allow** (tick "Always allow from this computer").
+   Without a cable (Android 11+): Developer options → **Wireless debugging** → *Pair device with pairing code*, and
+   enter the address and code on the Devices page (`android_pair`, then `android_connect` with the address shown on
+   the Wireless debugging screen). Only addresses on your own network are accepted.
+3. The heartbeat lists the connected phones; the Devices page shows them under this computer.
+
+What it can do: open a web page (`android_open_url`), open an app by name (`android_launch_app`: YouTube, Chrome,
+WhatsApp... or any installed app whose package name fits), take a screenshot, read the model, Android version, battery
+and screen size, and tap, swipe, type and press keys. Everything for the phone goes through `adb -s <serial> shell`
+with each argument quoted for the phone's own shell - nothing from a chat runs as a command there. The AI needs your
+approval for taps, swipes, typing and keys other than Home, Back, Recents and the volume / media keys, and pairing is
+always yours. `"android": {"enabled": false}` switches it all off; `"input": false` keeps only opening, looking and
+reading. A policy of version 6 that still allows every default gets the `android_*` actions on its own.
+
 ## 4. What the agent will never do
 
 * delete files (there is no such command);

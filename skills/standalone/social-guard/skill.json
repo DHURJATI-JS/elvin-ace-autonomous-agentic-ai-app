@@ -1,0 +1,35 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "social-guard",
+  "version": "1.1.2",
+  "title": "Social guard",
+  "description": "Sends social messages only after confirmation and shields you from ads, scams, manipulation and lies on e-mail, WhatsApp and Telegram, with wellbeing-aware quarantine.",
+  "category": "social",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [],
+    "tools": [
+      "guard.scan_inbox",
+      "social.scan",
+      "knowledge.match",
+      "social.send",
+      "guard.block_sender"
+    ]
+  },
+  "files": {
+    "skill": "social-guard.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "social-guard.md": "5deaa103d801de339d1ac8a1d33b3c554c2e3ec65353d1a3d9925a933945e8f7",
+    "README.md": "f2f461f014db41986320c7be22a9efceb65d6ab52d37125c20b505c0ebb26c8f"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "1ce1e5141afcf9147e2e741da46930d3f5a90db0bbfd7b1a4c370a7f08471a89"
+  }
+}

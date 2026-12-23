@@ -60,13 +60,14 @@ When a page needs a sign-in, it waits up to 10 minutes for you to sign in yourse
 
 ## Version
 
-Version **1.3.3** · built-in skill, file `web-navigator.md` · needs Elvin Ace 1.0.0 or newer
+Version **1.3.4** · built-in skill, file `web-navigator.md` · needs Elvin Ace 1.0.0 or newer
 
 ## Routing
 
 Which requests this skill handles is written in the skill file itself, under `routing`:
 
 - `web`: searching the web and reading pages (“search the web for the best running shoes”). Tools: `web.search`, `browser.open`, `browser.read`, `web.fetch` and 1 more
+- `search_web`: an explicit request to search the web: the search really runs, never an answer from memory (“Search the web for the population of Portugal and give your sources.”). Tools: `web.search`, `browser.open`, `browser.read`, `web.fetch`
 - `browser`: working in the browser: opening pages, clicking, forms (“go to example.com”). Tools: `browser.open`, `browser.read`, `extension.command`, `browser.click` and 7 more
 - `show_link`: showing a link right in the chat: a video's player, a page's card (“show me this video https://www.youtube.com/watch?v=aqz-KE-bpKQ”). Tools: `media.show`
 

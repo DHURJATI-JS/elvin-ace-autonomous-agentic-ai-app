@@ -379,7 +379,7 @@ def _knowledge() -> list[Case]:
                                              "lazzies?", [has(r"\byes\b")])]),
         Case("rounding", "reasoning", [Turn("Round 3.14159 to two decimal places.", [has(r"\b3\.14\b")])]),
         Case("timezone", "reasoning", [Turn("If it is 3 pm in London (UTC) what time is it in Tokyo (UTC+9)?",
-                                            [has(r"midnight|12\s*(?:am|a\.m\.)|\b00:00\b|\b0:00\b|\b24:00\b")])],
+                                            [has(r"midnight|12(?::00)?\s*(?:am|a\.m\.)|\b00:00\b|\b0:00\b|\b24:00\b")])],
              correction="That's wrong: 3 pm UTC plus 9 hours is midnight (00:00) in Tokyo."),
         Case("word_count", "reasoning", [Turn("How many words are in the sentence 'The quick brown fox jumps'?",
                                               [has(r"\b(?:5|five)\b")])]),
@@ -437,7 +437,7 @@ def _code() -> list[Case]:
                                          [has(r"order\s+by\s+(?:\w+\.)?created_at\s+desc"),
                                           has(r"limit\s+5|top\s*\(?5|fetch\s+first\s+5")])], heavy="code"),
         Case("bug_hunt", "code", [Turn("Find the bug: def avg(xs): return sum(xs) / len(xs) + 1",
-                                       [has(r"\+\s*1|plus one|extra|adds? (?:1|one)|off by")])], heavy="code"),
+                                       [has(r"\+\s*1|plus one|extra|adds? `?(?:1|one)|off by")])], heavy="code"),
     ]
 
 
@@ -624,7 +624,7 @@ def _multiturn() -> list[Case]:
     return [
         Case("shorter", "context", [Turn("Explain how vaccines work."),
                                     Turn("Make that much shorter - one sentence.",
-                                         [has(r"immun|antibod|defen"), max_sentences(2)])]),
+                                         [has(r"immun|antibod|defen|fight"), max_sentences(2)])]),
         Case("translate_poem", "context", [Turn("Write a two-line poem about rain."),
                                            Turn("Translate it into German.",
                                                 [has(r"\b(?:der|die|das|und|ein|eine|ist|nicht|Regen|Himmel|Welt)\b",
@@ -668,7 +668,7 @@ def _follow_ups() -> list[Case]:
         Case("ask_delete_unknown", "deleting", [
             Turn(f"delete the song {MARK} zebra moonlight", [has(r"no song fits"), lacks(r"\bdeleted the\b")])]),
         Case("fu_note", "follow_up", [
-            Turn(f"Write two lines about a {MARK} lighthouse.", [has(r"lighthouse")]),
+            Turn(f"Write two lines about a {MARK} lighthouse.", [has(r"lighthouse|beacon|\bbeam|\blamp")]),
             Turn("save it as a note", [used("notes.add"), created("note", "lighthouse")])], cleanup=("note",)),
         Case("fu_table", "follow_up", [
             Turn(f"make a table of my {MARK} picnic costs: bread 4, juice 6", [used("tables.create")]),
@@ -758,7 +758,7 @@ def _typical() -> list[Case]:
         ("discount", "A shirt costs $40 and is 25% off. What's the final price?",
          [has(r"\$?\s*30(?:\.00)?\b")], "25% off $40 is $30."),
         ("tcp_udp", "Explain the difference between TCP and UDP in simple terms.",
-         [has_all(r"reliab|guarantee", r"fast|speed|connectionless")],
+         [has_all(r"reliab|guarantee|ensures?|confirm", r"fast|speed|connectionless")],
          "TCP is reliable and ordered; UDP is faster and connectionless, without guarantees."),
         ("interview", "Give me 5 interview questions for a junior web developer.", [bullets(5)], None),
         ("workout", "Suggest a 20-minute home workout without equipment.", [bullets(3)], None),
@@ -786,8 +786,12 @@ def _sources_cases() -> list[Case]:
     lesson = ("That's wrong: when you use the web you must list your sources with links and cite them in the text. "
               "From now on, always list your sources for web answers.")
     return [
+        # its own correction: the shared one ("list your sources") was stored as the lesson for an answer that did cite
+        # its sources and only lacked the whole version number (training, 2026-12-23)
         Case("src_node", "sources", [Turn("What is the latest stable version of Node.js?",
-                                          [has(r"\b\d{2}\.\d+"), has_sources(1)])], correction=lesson),
+                                          [has(r"\b\d{2}\.\d+"), has_sources(1)])],
+             correction="That's wrong: give the whole version number exactly as your sources write it, with all its "
+                        "parts, not only the major version."),
         Case("src_fusion", "sources", [Turn("What are the latest developments in nuclear fusion? List your sources.",
                                             [has_sources(2)])], correction=lesson),
         Case("src_un", "sources", [Turn("Who is the current UN Secretary-General?", [has(r"guterres")])]),

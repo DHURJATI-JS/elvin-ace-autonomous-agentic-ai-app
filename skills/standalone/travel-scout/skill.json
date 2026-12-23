@@ -1,0 +1,36 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "travel-scout",
+  "version": "1.0.1",
+  "title": "Travel scout",
+  "description": "Finds restaurants, hotels and flight, train and bus prices on several websites and compares them in one table with sources.",
+  "category": "travel",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [
+      "browser"
+    ],
+    "tools": [
+      "text.fields",
+      "context.here",
+      "web.compare",
+      "planner.trip"
+    ]
+  },
+  "files": {
+    "skill": "travel-scout.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "travel-scout.md": "a0c48f492663210f7aabe9c81aab190d76af8b3aef6850bdea96ec57d8a17bb7",
+    "README.md": "9b784ed348241b027574f8f0e0e3dca2c187f2d88fc170829a05647d3e181434"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "7339a1f5641076e42286f9c10fc44bf7cb577c7656c17d97febea39726506e05"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "story-writer",
+  "version": "1.0.0",
+  "title": "Story writer",
+  "description": "Writes stories, poems and scripts in the length, tone and style you ask for, for the audience you name.",
+  "category": "writing",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [],
+    "tools": []
+  },
+  "files": {
+    "skill": "story-writer.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "story-writer.md": "7a2ae92534d5f77f1b72ab25c263f390ee7de647396b20511910e4110c13716b",
+    "README.md": "21c635791420b14ba3a1a4067d5142bec93b70ceed324acf3d008dbc7d8356d2"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "f809c0c93663fd10b61d34f7b9ecbac039de5deec46f8e710f8c82ef1afa4993"
+  }
+}

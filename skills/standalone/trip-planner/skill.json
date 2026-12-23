@@ -1,0 +1,32 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "trip-planner",
+  "version": "1.1.1",
+  "title": "Trip planner",
+  "description": "Plans trips from researched websites into a visual day-by-day plan with map-style itinerary and budget split that you can refine.",
+  "category": "travel",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [],
+    "tools": [
+      "web.search",
+      "planner.trip"
+    ]
+  },
+  "files": {
+    "skill": "trip-planner.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "trip-planner.md": "1980cfe434a4b1b2ef313943c08cabe5b53e47c6abee1780f4dcf694f45905d0",
+    "README.md": "b10406dad1af717710c47d39e0d4148c27b335a6137318de6f7f90163da5358b"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "12a5868e38054a3dc3f642d044eb18d2cfe47aa2ccc17c1ed67d51376005b43d"
+  }
+}

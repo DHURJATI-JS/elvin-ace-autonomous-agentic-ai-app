@@ -1,0 +1,38 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "github-repo-upload",
+  "version": "1.2.0",
+  "title": "GitHub repository upload",
+  "description": "Uploads the folder attached in chat (or a workspace folder or files) as a GitHub repository - API with a token, guided browser upload otherwise; approval first.",
+  "category": "code",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [
+      "github"
+    ],
+    "tools": [
+      "knowledge.search",
+      "web.search",
+      "answer.compose",
+      "knowledge.learn",
+      "github.create_repo",
+      "github.push"
+    ]
+  },
+  "files": {
+    "skill": "github-repo-upload.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "github-repo-upload.md": "9b5d5394edef740ca1eae8332562a0d4970ae981bbb1760188460a8a98a31d84",
+    "README.md": "ea4ee8a61de0caf26ddad6463ee5027946211c97882ab0d5ca0f662494eb3c3e"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "7d06f04fc2dc39d99af9495765c47c0f6c4a8264b119428cb62746cb168759e5"
+  }
+}

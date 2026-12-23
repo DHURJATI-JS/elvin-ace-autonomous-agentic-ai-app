@@ -4,6 +4,20 @@
   "generated_by": "scripts/export_training_data.py",
   "items": [
     {
+      "correction": "That's wrong: no document was created. Create the document I asked for.",
+      "id": "ls-28d3f7b6b990",
+      "kind": "training",
+      "question": "Create a document titled 'soak-test summary' with three bullet points about software testing.",
+      "wrong_reply": ""
+    },
+    {
+      "correction": "That's wrong: when you use the web you must list your sources with links and cite them in the text. From now on, always list your sources for web answers.",
+      "id": "ls-28daa7770989",
+      "kind": "training",
+      "question": "Search the web for the population of Portugal and give your sources.",
+      "wrong_reply": ""
+    },
+    {
       "correction": "Your calculation is wrong: 17 × 23 = 391 (17 × 20 = 340, plus 17 × 3 = 51).",
       "id": "ls-57dc23b85172",
       "kind": "training",
@@ -22,13 +36,6 @@
       "id": "ls-d1256be7a0ec",
       "kind": "training",
       "question": "What's on my to-do list?",
-      "wrong_reply": ""
-    },
-    {
-      "correction": "That's wrong: 10 days after a Wednesday is a Saturday (7 days brings you back to Wednesday, 3 more is Saturday).",
-      "id": "ls-d9eb3a563eb1",
-      "kind": "training",
-      "question": "If today is Wednesday, what day will it be in 10 days?",
       "wrong_reply": ""
     },
     {

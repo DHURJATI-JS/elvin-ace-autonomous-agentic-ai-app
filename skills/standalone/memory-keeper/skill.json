@@ -1,0 +1,33 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "memory-keeper",
+  "version": "1.2.1",
+  "title": "Memory keeper",
+  "description": "Remembers what matters to you - preferences, people, goals, routines - and recalls it across chats with semantic search.",
+  "category": "memory",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [],
+    "tools": [
+      "memory.remember",
+      "memory.search",
+      "memory.forget"
+    ]
+  },
+  "files": {
+    "skill": "memory-keeper.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "memory-keeper.md": "39e6fbeaf73b7980429004228f58bb69fda118c13c3fc9b4518e7b8c6407d418",
+    "README.md": "97ae8e3bc03205632e61cb29ddc025f69c9fd83730f385895c8af881b103f8b7"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "8fb231d0d05947e856576a8b5dae314c2391bcbf365155311109490fd4f9403b"
+  }
+}

@@ -1,0 +1,2 @@
+# Keep LF line endings: the SHA-256 in skill.json is checked when the skill is installed.
+* text eol=lf

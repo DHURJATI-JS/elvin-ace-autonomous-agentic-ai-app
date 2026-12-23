@@ -2,10 +2,10 @@
 {
   "schema_version": "1.0",
   "name": "app-guide",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "title": "App guide",
   "summary": "Answers questions about Elvin Ace itself - how do I..., what can it do, where is... - from the in-app documentation, with links to the sections.",
-  "description": "The app guide answers questions about Elvin Ace itself from its own documentation (the Docs page: the README user guide with one How do I section per feature, developer guide, tool catalogue, writing skills, model runtimes, device agent and browser extension). It searches the documentation by meaning, reads the best matching sections - README sections first - and writes a short answer with the steps and the page to open, linking each section it used (for example /help/readme#how-do-i-pair-a-computer), so you can open the full page. Use it for questions like how do I approve risky actions, what can Elvin Ace do, where is the GPU hand-over explained, or how do I write a skill. It only reads the documentation; it never changes settings or runs anything.",
+  "description": "The app guide answers questions about Elvin Ace itself from its own documentation (the Docs page: the user guide with one How do I section per feature, developer guide, tool catalogue, writing skills, model runtimes, device agent and browser extension). It searches the documentation by meaning, reads the best matching sections - user guide sections first - and writes a short answer with the steps and the page to open, linking each section it used (for example /help/readme#how-do-i-pair-a-computer), so you can open the full page. Use it for questions like how do I approve risky actions, what can Elvin Ace do, where is the GPU hand-over explained, or how do I write a skill. It only reads the documentation; it never changes settings or runs anything.",
   "category": "meta",
   "builtin": true,
   "permanent": true,
@@ -84,7 +84,7 @@
       "title": "Answer from the matching sections",
       "tool": "answer.compose",
       "args": {
-        "instruction": "Answer the user's question about the Elvin Ace app using only the documentation sections in DATA. Prefer the Overview (README) sections - they are the user guide - and give the steps and the page to open plainly. Cite every section you use as a Markdown link with its title and url, for example [Overview (README) › How do I pair a computer?](/help/readme#how-do-i-pair-a-computer). If the sections do not answer the question, say so and link the closest one. The question: {{input.question|truncate:300}}",
+        "instruction": "Answer the user's question about the Elvin Ace app using only the documentation sections in DATA. Prefer the User guide sections - they explain every page step by step - and give the steps and the page to open plainly. Cite every section you use as a Markdown link with its title and url, for example [User guide › How do I pair a computer?](/help/guide#how-do-i-pair-a-computer). If the sections do not answer the question, say so and link the closest one. The question: {{input.question|truncate:300}}",
         "data": "{{steps.search.results}}",
         "style": "brief",
         "max_words": 180
@@ -126,7 +126,7 @@
     },
     {
       "prompt": "What can Elvin Ace do?",
-      "expected": "Summarises the main areas from the README overview with links",
+      "expected": "Summarises the main areas from the user guide with links",
       "inputs": {
         "question": "What can Elvin Ace do?",
         "limit": 3
@@ -154,9 +154,9 @@
 
 ## What it is
 
-A guide to Elvin Ace itself. It searches the documentation shown on the Docs page (the README user guide, developer
+A guide to Elvin Ace itself. It searches the documentation shown on the Docs page (the user guide, developer
 guide, tool catalogue, writing skills, model runtimes, device agent, browser extension) by meaning and answers from
-the sections it finds - the README's "How do I…" sections first - linking each one so you can read the full text.
+the sections it finds - the user guide's "How do I…" sections first - linking each one so you can read the full text.
 
 ## When to use
 
@@ -179,7 +179,7 @@ also open the Docs page from the sidebar and search there yourself; press the sl
 ## Examples
 
 - "How do I approve risky actions in Elvin Ace?" - the approval dialog, with a link to the section.
-- "How do I pair a computer in this app?" - the pairing steps on the Devices page, linking the README section.
-- "What can Elvin Ace do?" - the main areas from the README overview.
+- "How do I pair a computer in this app?" - the pairing steps on the Devices page, linking the user guide section.
+- "What can Elvin Ace do?" - the main areas from the user guide.
 - "Where is the GPU hand-over explained in the docs?" - the model runtime sections on GPU sharing.
 - "How do I write a skill for this app?" - the skill format and validation steps from the Writing skills guide.

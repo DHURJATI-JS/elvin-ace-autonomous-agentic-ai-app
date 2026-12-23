@@ -1,0 +1,31 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "activity-recall",
+  "version": "1.0.0",
+  "title": "Activity recall",
+  "description": "Answers what Elvin did, when and why: people it blocked, mail it moved, scheduled runs, repairs, and whether you approved it.",
+  "category": "system",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [],
+    "tools": [
+      "activity.search"
+    ]
+  },
+  "files": {
+    "skill": "activity-recall.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "activity-recall.md": "d025c731c9f2d1420ecfaa138deb555668a81325f47b6e936efcad3f34149352",
+    "README.md": "5292375649094dec212ad226ed0f74333a284f1309377fa0c24b43041e602c50"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "ebc8a8667bb18feaa4450e3a1e53232f954ca56cba10c3e02172270ffd774c8d"
+  }
+}

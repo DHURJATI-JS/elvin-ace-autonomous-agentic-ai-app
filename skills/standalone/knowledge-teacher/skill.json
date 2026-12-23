@@ -1,0 +1,32 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "knowledge-teacher",
+  "version": "1.1.0",
+  "title": "Knowledge teacher",
+  "description": "Teaches Elvin Ace new scam, manipulation and other techniques from you or trusted sources; what you teach becomes active after you confirm it.",
+  "category": "knowledge",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [],
+    "tools": [
+      "knowledge.search",
+      "knowledge.learn"
+    ]
+  },
+  "files": {
+    "skill": "knowledge-teacher.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "knowledge-teacher.md": "76bb35662ae7773ce0986cc3e1fc816a177c5aa6d40e1e952c04892b86885d6d",
+    "README.md": "887dcc20bc3ca72fd43b19f04bfa9e014c455dcfca6deb7041426dc6cbb29be6"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "992b92c6cf9d80fc2536a0e2ea028534e74bc907ae2e2ca41f74499910f10f9a"
+  }
+}

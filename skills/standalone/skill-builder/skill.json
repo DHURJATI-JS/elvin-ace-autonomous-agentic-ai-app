@@ -1,0 +1,32 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "skill-builder",
+  "version": "1.1.0",
+  "title": "Skill builder",
+  "description": "Turns a request or a task you repeat into a new skill: drafts the Markdown, runs the virus scan, integrity checks and dry-run tests, then asks you to approve the report.",
+  "category": "meta",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [],
+    "tools": [
+      "skills.search",
+      "answer.compose"
+    ]
+  },
+  "files": {
+    "skill": "skill-builder.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "skill-builder.md": "3be3703a080a400e95472bbb3e124b691baa98fd88283d6154cc4ddd0cc152e9",
+    "README.md": "925c6319836abebfa7ca0531455102a6c4daf9d8454dffdc0311c1a0bd19fa0b"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "1f58c46ad9e9f412f95ffe0e2d8c37d142d70ffd7e9a8095a7e77de0e6455a72"
+  }
+}

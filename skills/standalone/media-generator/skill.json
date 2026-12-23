@@ -1,0 +1,36 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "media-generator",
+  "version": "1.2.1",
+  "title": "Media generator",
+  "description": "Decides whether you want an image, music or both, then generates them with FLUX and ACE-Step (one GPU hand-over) and shows the results in the chat.",
+  "category": "media",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [
+      "image",
+      "music"
+    ],
+    "tools": [
+      "image.generate",
+      "music.generate",
+      "media.library"
+    ]
+  },
+  "files": {
+    "skill": "media-generator.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "media-generator.md": "fa9a77e57e1159f7451daddb78de0d5377522170af6b7e6c692b1c1be73057e4",
+    "README.md": "27958912b4056ec812424d4d27a13626b894fe12350893fd4dd040db255212c1"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "04fc60f377f39cd22269bf217ddd1ecfa019589d560f745008349bc21cd4e257"
+  }
+}

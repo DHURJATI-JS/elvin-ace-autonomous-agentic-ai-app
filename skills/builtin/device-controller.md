@@ -2,7 +2,7 @@
 {
   "schema_version": "1.0",
   "name": "device-controller",
-  "version": "1.8.3",
+  "version": "1.9.0",
   "title": "Device controller",
   "summary": "Controls your computers (\"this device\" = the one you chat from): apps, websites, documents, ipconfig, clicks (by name or by looking at the screen with a grid), typing, Claude Code in VS Code, power.",
   "description": "The device controller works across up to 10 paired devices running different operating systems. It can launch apps and bring their window to the front, open links, play music on YouTube, show the network configuration (ipconfig, read-only), find text on a device screen with OCR and click or type there - only into the window you meant: if another app has the focus, nothing is typed - run tested step-by-step procedures (send a message to Claude Code in VS Code: it opens Claude Code's input box, types only your message, checks it and presses Enter after your approval), operate an app adaptively (it finds buttons and boxes by name with Windows UI Automation and OCR wherever they are; an icon without a name it finds by looking: a grid over a screenshot of the window shows it where to look, then it moves the cursor there, clicks and checks that something happened; it starts the app if needed, stays inside what you approved, and asks you to show the steps once when it cannot find something - it remembers them), open an existing document by its name, and instruct Claude Code on another machine (for example, from your phone to your PC). \"This device\", \"my pc\", \"here\" or \"localhost\" mean the device you are chatting from; for the PC that runs Elvin Ace it offers to pair this PC first, which needs your approval. Browser sessions and tabs are not devices. Shutting down, restarting, instructing Claude Code and blocking a device from the app are powerful actions: each one asks for your approval, and power actions also need your password.",
@@ -112,6 +112,26 @@
     },
     "intents": [
       {
+        "intent": "phone",
+        "about": "an Android phone or tablet connected to a paired computer (adb): pages, apps, screenshots, taps and typing",
+        "rank": 145,
+        "patterns": [
+          "\\b(?:my|the|this|that|our)\\s+(?:android\\s+)?(?:phone|mobile|smart\\s?phone|cell\\s?phone|tablet)\\b(?!\\s*(?:numbers?|no\\b|#|calls?|bills?|plans?|contracts?|compan(?:y|ies)|cases?|chargers?|cables?)\\b)",
+          "\\bandroid\\s+(?:phone|tablet|device)s?\\b",
+          "\\bphones?\\b[^.?!\\n]{0,30}\\b(?:connected|plugged\\s+in|paired|adb|usb\\s+debugging|wireless\\s+debugging)\\b"
+        ],
+        "unless": ["\\b(?:i\\s?phone|ipad|ios)\\b"],
+        "request_if": [
+          "\\b(?:screenshot|screen\\s+shot|capture)\\b",
+          "\\b(?:battery|charge|charging|android\\s+version|screen\\s+size|model)\\b[^.?!\\n]{0,40}\\b(?:my|the|this|that|our)\\s+(?:android\\s+)?(?:phone|mobile|smart\\s?phone|cell\\s?phone|tablet)\\b",
+          "\\b(?:which|what|any|list|show)\\b[^.?!\\n]{0,30}\\bphones?\\b[^.?!\\n]{0,30}\\b(?:connected|plugged\\s+in|paired|available|online)\\b"
+        ],
+        "instead_of": ["web", "browser"],
+        "examples": ["open YouTube on my phone", "take a screenshot of my phone", "which phones are connected?"],
+        "tools": ["phone.list", "phone.open_url", "phone.launch_app", "phone.screenshot", "phone.info", "phone.key",
+                  "phone.tap", "phone.swipe", "phone.type"]
+      },
+      {
         "intent": "device",
         "about": "the user's computers: opening apps, typing, screenshots, shutting down",
         "rank": 150,
@@ -183,6 +203,49 @@
     ],
     "steps": [
       {
+        "intent": "phone",
+        "find": ["(?-i:(?P<url>https?://[^\\s<>\\\"')]+))"],
+        "tool": "phone.open_url",
+        "args": {"url": "{{found.url}}"},
+        "why": "open it on the phone",
+        "rank": 214
+      },
+      {
+        "intent": "phone",
+        "unless": ["https?://"],
+        "find": ["^\\W*(?:please\\s+)?(?:(?:can|could)\\s+you\\s+)?(?:open|launch|start|run)\\s+(?:the\\s+)?(?P<app>\\w[\\w .+&'’-]{0,38}?)\\s+(?:app\\s+)?(?:on|in)\\s+(?:my|the|this|that|our)\\s+(?:android\\s+)?(?:phone|mobile|smart\\s?phone|cell\\s?phone|tablet)\\W*$"],
+        "tool": "phone.launch_app",
+        "args": {"app": "{{found.app|trim}}"},
+        "why": "open the app on the phone",
+        "rank": 215
+      },
+      {
+        "intent": "phone",
+        "find": ["\\bscreenshot\\b[^.?!\\n]{0,30}\\b(?:my|the|this|that|our)\\s+(?:android\\s+)?(?:phone|mobile|smart\\s?phone|cell\\s?phone|tablet)\\b|\\b(?:my|the|this|that|our)\\s+(?:android\\s+)?(?:phone|mobile|smart\\s?phone|cell\\s?phone|tablet)(?:['’]s)?\\s+screen(?:shot)?\\b"],
+        "tool": "phone.screenshot",
+        "args": {},
+        "why": "look at the phone's screen",
+        "rank": 216
+      },
+      {
+        "intent": "phone",
+        "unless_planned": ["phone.screenshot"],
+        "find": ["\\b(?:battery|charge|charging|android\\s+version|screen\\s+size|model)\\b[^.?!\\n]{0,40}\\b(?:my|the|this|that|our)\\s+(?:android\\s+)?(?:phone|mobile|smart\\s?phone|cell\\s?phone|tablet)\\b"],
+        "tool": "phone.info",
+        "args": {},
+        "why": "read the phone's battery, model and Android version",
+        "rank": 217
+      },
+      {
+        "intent": "phone",
+        "unless_planned": ["*"],
+        "find": ["\\b(?:which|what|any|list|show)\\b[^.?!\\n]{0,30}\\bphones?\\b[^.?!\\n]{0,30}\\b(?:connected|plugged\\s+in|paired|available|online)\\b"],
+        "tool": "phone.list",
+        "args": {},
+        "why": "see which phones are connected",
+        "rank": 218
+      },
+      {
         "intent": "network",
         "without": ["diagnose"],
         "find": ["\\b(?:on|of|from|for)\\s+(?P<device>(?:the|my|our)(?:\\s+(?!(?:router|gateway|network|wi-?fi|internet|connection|dns|open|run|show|get|check|tell|display|print|look|read|give|list|start|use|and|then|please|now)\\b)[\\w'’-]+){1,4})(?:\\s+(?:please|now|right\\s+now))?\\W*$"],
@@ -202,7 +265,7 @@
       },
       {
         "intent": "device",
-        "without": ["diagnose"],
+        "without": ["diagnose", "phone"],
         "tool": "device.list",
         "args": {},
         "why": "see which devices are online",
@@ -341,14 +404,14 @@
           "<<start>>(?:open|launch|start|run|turn\\s+(?:on|off|up|down)|switch\\s+(?:on|off)|shut\\s*down|restart|reboot|control|click|tap|type|install|unlock|dim|set|take\\s+a\\s+screenshot|use)\\b(?!\\s+(?:an?\\s+|the\\s+)?(?:reminder|alarm|timer|note|meeting|call)\\b)[^.?!\\n]{0,80}?\\b(?:my|the|our|this|that)\\s+(?:[\\w-]+\\s+){0,2}?(?P<thing>i?phone|android(?:\\s+(?:phone|tablet))?|smart\\s?phone|tablet|ipad|(?:smart\\s+)?tv|television|xbox|playstation|ps[45]|nintendo\\s+switch|games?\\s+console|(?:smart\\s?|apple\\s+)watch|thermostat|lights?|lamps?|robot\\s+vacuum|printer|router|alexa|echo|smart\\s+speaker)\\b(?!\\s+(?:numbers?|calls?|compan(?:y|ies)|bills?|plan|contract|case|app|simulator|emulator|shows?|series|guide|schedule|channels?|pages?|sites?|website|web|version|layout|view|design|settings|drivers?|section|folder|documents?|files?|notes?|photos?|pictures?|backup|reviews?|store|shop|users?|service|command|server|script|tests?)\\b)"
         ],
         "check": "no_agent_there",
-        "reply": "I can't control your {{found.shown}}: I can only act on computers (Windows, macOS or Linux) that run the Elvin agent, and there is none for phones, TVs, consoles or smart-home devices.\n\nWhat I can do: run it on {{found.instead}} This app itself also works in the browser of a phone or tablet.",
+        "reply": "I can't control your {{found.shown}} right now: {{found.why}}\n\nWhat I can do: run it on {{found.instead}} This app itself also works in the browser of a phone or tablet.",
         "examples": ["open YouTube on my phone", "open YouTube on this phone"]
       }
     ],
     "notes": [
       {
         "intents": ["device", "device_task", "claude_code", "media_play"],
-        "text": "Device control CANNOT: play games or do anything that needs fast reactions (each look at the screen takes seconds), get past logins, CAPTCHAs or paywalls, control devices without the Elvin agent (phones, tablets, TVs, consoles, smart-home devices), or delete files, format drives or change the registry. Asked for such a thing: mode \"answer\" - say directly that you can't, why, and what you can do instead (e.g. open the game or its launcher)."
+        "text": "Device control CANNOT: play games or do anything that needs fast reactions (each look at the screen takes seconds), get past logins, CAPTCHAs or paywalls, control devices without the Elvin agent (iPhones, iPads, TVs, consoles, smart-home devices - an Android phone or tablet works when it is connected to a paired computer: use the phone.* tools), or delete files, format drives or change the registry. Asked for such a thing: mode \"answer\" - say directly that you can't, why, and what you can do instead (e.g. open the game or its launcher)."
       }
     ],
     "phrases": {
@@ -833,7 +896,7 @@
     "max_calls_per_hour": 60
   },
   "compatibility": {
-    "min_app_version": "1.0.0",
+    "min_app_version": "1.1.0",
     "requires_features": [
       "devices"
     ],

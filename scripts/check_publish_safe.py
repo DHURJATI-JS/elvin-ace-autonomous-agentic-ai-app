@@ -77,6 +77,8 @@ SECRET_FILE = re.compile(r"(?i)(?:^|/)(?:\.env(?:\.(?!example$|sample$|template$
                          r"id_ecdsa|id_ed25519|\.pypirc|\.netrc|_netrc|\.git-credentials|\.npmrc|credentials\.json|"
                          r"service[-_]?account[\w.-]*\.json|[\w.-]+\.(?:pem|key|p12|pfx|jks|keystore|ppk|asc|gpg))$")
 PRIVATE_FILES = {"prompt.md": "the private prompt log - keep it out of the repository (.gitignore: PROMPT.md)"}
+#: Dependabot is switched off for this project (docs/PUBLISHING.md): a config file would switch it on again
+DEPENDABOT_FILE = re.compile(r"(?i)^\.github/dependabot\.ya?ml$")
 RUNTIME_DIRS = {"data": "runtime data (database files, uploads, logs, workspace) - keep data/ in .gitignore"}
 
 #: Folders that hold test fixtures (allow-list rules may target them; the LAN-IP check skips nothing by itself).
@@ -808,7 +810,7 @@ class AllowRule:
 
 #: Kinds no allow-list rule can hide.
 NEVER_ALLOWED = {"secret:env-value", "secret:private-key", "file:too-large", "file:secret-file", "file:private",
-                 "file:runtime-data"}
+                 "file:runtime-data", "file:dependabot"}
 
 
 def load_allowlist(path: Path | None) -> list[AllowRule]:
@@ -933,6 +935,9 @@ class Scanner:
             self.add(Finding(rel, 0, "file:runtime-data", RUNTIME_DIRS[top]))
         if SECRET_FILE.search(low):
             self.add(Finding(rel, 0, "file:secret-file", "a file that normally holds secrets or keys"))
+        if DEPENDABOT_FILE.match(low):
+            self.add(Finding(rel, 0, "file:dependabot", "Dependabot is switched off for this project - delete the file "
+                             "(Elvin Ace checks its own packages; docs/PUBLISHING.md)"))
         if ext in EXECUTABLE_EXT:
             self.add(Finding(rel, 0, "file:executable",
                              f"executable/binary ({size / MB:.1f} MB) - download it at install time instead"))

@@ -1,0 +1,33 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "excel-analyst",
+  "version": "1.1.1",
+  "title": "Excel analyst",
+  "description": "Analyses spreadsheets and charts found in image files: builds charts, explains what the data is about and gives summaries and suggestions you can question further.",
+  "category": "data",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [],
+    "tools": [
+      "data.analyze_sheet",
+      "data.chart_from_image",
+      "answer.compose"
+    ]
+  },
+  "files": {
+    "skill": "excel-analyst.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "excel-analyst.md": "39aa1fa27c030d0b195fb6a09f1fb9b6be705b5e8c50a81fb5162bebbcfd4725",
+    "README.md": "ec0b730fbf8bec5a714842b30367c859119c0da2c863fa77a873ebbd7d693b0d"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "c951d100183d73c8da8db5ecac0cb007b7b027f33d163ade4394d3a952ea283c"
+  }
+}

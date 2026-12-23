@@ -2,7 +2,7 @@
 {
   "schema_version": "1.0",
   "name": "document-creator",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "title": "Document creator",
   "summary": "Creates documents, spreadsheets and slide decks from a brief, optionally with FLUX images and backgrounds; slides open in slideshow mode.",
   "description": "The document creator turns a short brief into a finished office file: a formatted document (report, letter, CV), a spreadsheet with structured rows, or a slide deck with a theme. Slides can use FLUX-generated backgrounds and images, and both documents and decks can be presented in slideshow mode from the office view. Files are saved in the documents, spreadsheets or presentations folder with version history and can be edited manually afterwards.",
@@ -39,7 +39,8 @@
         "patterns": ["\\b(?:documents?|docx|report|letter|essay|resume|cv|word\\s+file|memo|proposal)\\b"],
         "examples": ["write a report about solar energy"],
         "tools": ["office.create_document", "office.edit", "office.export", "image.generate"],
-        "request_when": ["attachment"]
+        "request_when": ["attachment"],
+        "must_run": "making"
       },
       {
         "intent": "slides",
@@ -49,6 +50,33 @@
         "examples": ["make a slide deck about penguins"],
         "must_run": "making",
         "tools": ["office.create_slides", "office.export", "image.generate"]
+      }
+    ],
+    "steps": [
+      {
+        "intent": "document",
+        "unless": [
+          "\\b(?:and|then)\\s+(?:also\\s+)?(?:e-?mail|mail|send|share|post|upload|save|print|remind|add|open|show)\\b",
+          "\\b(?:in|into)\\s+(?:microsoft\\s+|ms\\s+)?word\\b|\\bon\\s+(?:my|the|this|our)\\s+(?:pc|computer|laptop|desktop|mac|device)\\b"
+        ],
+        "find": ["^\\W*(?:please\\s+)?(?:(?:can|could)\\s+you\\s+)?(?:create|make|write|draft|prepare|produce)\\s+(?:me\\s+)?(?:an?\\s+|the\\s+)?(?:[\\w-]{1,20}\\s){0,3}?(?:document|doc|report|memo|letter|handout|essay|article|guide)\\b[^\\n]{0,40}?\\b(?:titled|called|named)\\s+[\"'“‘](?P<title>[^\"'”’\\n]{1,120})[\"'”’]"],
+        "tool": "office.create_document",
+        "args": {"title": "{{found.title|trim}}", "brief": "{{request|cut:2000}}"},
+        "why": "write the document",
+        "rank": 111
+      },
+      {
+        "intent": "document",
+        "unless_planned": ["office.create_document"],
+        "unless": [
+          "\\b(?:and|then)\\s+(?:also\\s+)?(?:e-?mail|mail|send|share|post|upload|save|print|remind|add|open|show)\\b",
+          "\\b(?:in|into)\\s+(?:microsoft\\s+|ms\\s+)?word\\b|\\bon\\s+(?:my|the|this|our)\\s+(?:pc|computer|laptop|desktop|mac|device)\\b"
+        ],
+        "find": ["^\\W*(?:please\\s+)?(?:(?:can|could)\\s+you\\s+)?(?:create|make|write|draft|prepare|produce)\\s+(?:me\\s+)?(?:an?\\s+|the\\s+)?(?:[\\w-]{1,20}\\s){0,3}?(?:document|doc|report|memo|letter|handout|essay|article|guide)\\b\\s+(?:about|on|for|explaining|describing)\\s+(?P<topic>[^\\n]{3,200})"],
+        "tool": "office.create_document",
+        "args": {"title": "{{found.topic|cut:80}}", "brief": "{{request|cut:2000}}"},
+        "why": "write the document",
+        "rank": 112
       }
     ],
     "labels": {

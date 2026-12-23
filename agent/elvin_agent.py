@@ -84,18 +84,22 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-VERSION = "1.5.0"
+VERSION = "1.6.0"
 NAMESPACE = "/device"
 ACTIONS = ("open_url", "launch_app", "screenshot", "click_text", "click_xy", "type_text", "hotkey", "focus_window",
            "list_windows", "list_processes", "system_info", "network_info", "system_logs", "ocr_screen",
            "find_element", "click_element", "set_text", "notify", "power", "claude_code", "kill_process",
-           "run_console", "open_document")
+           "run_console", "open_document", "android_devices", "android_open_url", "android_launch_app",
+           "android_screenshot", "android_info", "android_tap", "android_swipe", "android_type", "android_key",
+           "android_pair", "android_connect")
 #: What this agent can check (sent in the hello as ``info.features``): the app only sends ``expect_window`` /
 #: ``region`` to agents that report them, because an older agent would ignore them and type anyway. 1.3 adds
 #: ``find_element`` (it understands find_element / click_element / set_text); ``uia`` is added at run time when
 #: Windows UI Automation is installed (:func:`agent_features`). 1.5 adds ``window_shot``: screenshot takes a window
 #: (``expect_window`` / ``window``) and ``region`` and reports the exact screen rectangle it shows (``area``).
 FEATURES = ("expect_window", "region", "focus_window", "list_windows", "find_element", "window_shot")
+#: 1.6: Android phones connected to this computer by USB or wireless debugging, through Google's adb (agent_features
+#: adds "android" when adb is found; the heartbeat lists the phones).
 APPROVAL_ACTIONS = ("power", "claude_code", "kill_process")
 HEARTBEAT_S = 25
 log = logging.getLogger("elvin-agent")
@@ -178,6 +182,50 @@ COMMAND_RUNNER_APPS = frozenset({
 })
 KEY_NAMES = {"return": "enter", "escape": "esc", "del": "delete", "prtsc": "printscreen"}
 NEEDS_APPROVAL = "needs the user's approval in the app"
+# ------------------------------------------------------------------------------- Android (adb)
+#: A phone as adb names it: a USB serial, or address:port / mDNS name of wireless debugging
+ANDROID_SERIAL_RE = re.compile(r"^[A-Za-z0-9._:-]{1,64}$")
+#: Wireless debugging (Android 11+): the phone's LAN address and port, as its "Wireless debugging" screen shows them
+ANDROID_HOST_RE = re.compile(r"^(?:\d{1,3}\.){3}\d{1,3}:\d{2,5}$")
+ANDROID_PAIR_CODE_RE = re.compile(r"^\d{6}$")
+#: The keys a phone may be sent, by name; the AI presses the harmless ones without an approval
+ANDROID_KEYS = {"home": "KEYCODE_HOME", "back": "KEYCODE_BACK", "recents": "KEYCODE_APP_SWITCH",
+                "volume_up": "KEYCODE_VOLUME_UP", "volume_down": "KEYCODE_VOLUME_DOWN", "mute": "KEYCODE_VOLUME_MUTE",
+                "wake": "KEYCODE_WAKEUP", "sleep": "KEYCODE_SLEEP", "play_pause": "KEYCODE_MEDIA_PLAY_PAUSE",
+                "next": "KEYCODE_MEDIA_NEXT", "previous": "KEYCODE_MEDIA_PREVIOUS", "enter": "KEYCODE_ENTER",
+                "delete": "KEYCODE_DEL", "tab": "KEYCODE_TAB", "escape": "KEYCODE_ESCAPE", "search": "KEYCODE_SEARCH",
+                "menu": "KEYCODE_MENU", "power": "KEYCODE_POWER", "camera": "KEYCODE_CAMERA"}
+ANDROID_SAFE_KEYS = frozenset({"home", "back", "recents", "volume_up", "volume_down", "mute", "wake", "play_pause",
+                               "next", "previous"})
+#: What acts on the phone's screen (android.input in policy.json switches these off)
+ANDROID_INPUT = ("android_tap", "android_swipe", "android_type", "android_key")
+#: Everyday apps by the name people say; any other name is looked up among the installed packages
+ANDROID_APPS = {"youtube": "com.google.android.youtube", "youtube music": "com.google.android.apps.youtube.music",
+                "chrome": "com.android.chrome", "gmail": "com.google.android.gm",
+                "maps": "com.google.android.apps.maps", "google maps": "com.google.android.apps.maps",
+                "photos": "com.google.android.apps.photos", "google photos": "com.google.android.apps.photos",
+                "calendar": "com.google.android.calendar", "clock": "com.google.android.deskclock",
+                "calculator": "com.google.android.calculator", "messages": "com.google.android.apps.messaging",
+                "contacts": "com.google.android.contacts", "phone": "com.google.android.dialer",
+                "play store": "com.android.vending", "settings": "com.android.settings", "whatsapp": "com.whatsapp",
+                "spotify": "com.spotify.music", "netflix": "com.netflix.mediaclient",
+                "instagram": "com.instagram.android",
+                "telegram": "org.telegram.messenger", "files": "com.google.android.apps.nbu.files",
+                "google": "com.google.android.googlequicksearchbox", "drive": "com.google.android.apps.docs",
+                "keep": "com.google.android.keep", "camera": "com.android.camera2"}
+ANDROID_PACKAGE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$")
+
+
+def android_quote(text: str) -> str:
+    """One argument for the phone's own shell (adb shell joins its arguments into a command line there)."""
+    return "'" + text.replace("'", "'\\''") + "'"
+
+
+def android_input_text(text: str) -> str:
+    """Text for ``input text``: a space is %s there; quoted for the phone's shell."""
+    return android_quote(text.replace(" ", "%s"))
+
+
 PROTECTED_PROCESSES = {
     "system", "system idle process", "smss.exe", "csrss.exe", "wininit.exe", "winlogon.exe", "services.exe",
     "lsass.exe", "svchost.exe", "dwm.exe", "explorer.exe", "fontdrvhost.exe", "registry", "memory compression",
@@ -288,12 +336,17 @@ CONSOLE_SINCE_V5 = ("run_console",)
 #: version 6 (opens an existing document by name; passive file types in the user's document folders only).
 V5_ALLOW_COMMANDS = (*V4_ALLOW_COMMANDS, *CONSOLE_SINCE_V5)
 DOCUMENTS_SINCE_V6 = ("open_document",)
+#: allow_commands of the version-6 default policy (agent 1.5): one that still allows all of them gets the Android
+#: actions of version 7 (agent 1.6: a phone connected by USB or wireless debugging, through adb).
+V6_ALLOW_COMMANDS = (*V5_ALLOW_COMMANDS, *DOCUMENTS_SINCE_V6)
+ANDROID_SINCE_V7 = ("android_devices", "android_open_url", "android_launch_app", "android_screenshot", "android_info",
+                    "android_tap", "android_swipe", "android_type", "android_key", "android_pair", "android_connect")
 DEFAULT_POLICY: dict[str, Any] = {
-    "version": 6,
+    "version": 7,
     "allow_commands": ["open_url", "launch_app", "screenshot", "click_text", "click_xy", "type_text", "hotkey",
                        "focus_window", "list_windows", "list_processes", "system_info", "network_info", "system_logs",
                        "ocr_screen", "find_element", "click_element", "set_text", "notify", "run_console",
-                       "open_document"],
+                       "open_document", *ANDROID_SINCE_V7],
     "deny_commands": [],
     "power": {"enabled": False, "actions": ["lock", "sleep", "restart", "shutdown"], "cancel_window_s": 30},
     "claude_code": {"enabled": False, "allowed_folders": [], "binary": "", "permission_mode": "dontAsk",
@@ -312,6 +365,9 @@ DEFAULT_POLICY: dict[str, Any] = {
     "screenshot": {"max_width": 1600, "jpeg_quality": 70},
     # open_document: looks in Documents, Desktop and Downloads, plus these folders
     "documents": {"enabled": True, "folders": []},
+    # Android phones through adb (USB debugging, or wireless debugging on Android 11+): adb = its full path when it is
+    # not on PATH; input = taps, swipes, typing and keys (the AI needs your approval for them anyway)
+    "android": {"enabled": True, "adb": "", "input": True},
 }
 PERMISSION_MODES = ("default", "acceptEdits", "plan", "dontAsk", "auto")
 TOOL_RULE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,40}(?:\([^()\n&|<>^%!\"]{0,120}\))?$")
@@ -333,7 +389,8 @@ def migrate_policy(data: dict[str, Any] | None) -> dict[str, Any]:
     default also allows the window actions of version 3 (focus_window, list_windows); a version-3 one (agent 1.2)
     that still holds every v3 default also allows the element actions of version 4 (find_element, click_element,
     set_text); a version-4 one (agent 1.3) that still holds every v4 default also allows run_console of version 5; a
-    version-5 one (agent 1.4) that still holds every v5 default also allows open_document of version 6.
+    version-5 one (agent 1.4) that still holds every v5 default also allows open_document of version 6; a version-6
+    one (agent 1.5) that still holds every v6 default also allows the Android actions of version 7.
     Applied in memory only - the file is not rewritten - and never to a list the owner narrowed down (or
     an action the owner denied)."""
     data = dict(data or {})
@@ -360,8 +417,12 @@ def migrate_policy(data: dict[str, Any] | None) -> dict[str, Any]:
         data["allow_commands"] = allow
         version = data["version"] = 5
     if version == 5 and isinstance(allow, list) and set(V5_ALLOW_COMMANDS) <= set(allow):
-        data["allow_commands"] = [*allow, *(a for a in DOCUMENTS_SINCE_V6 if a not in allow and a not in denied)]
-        data["version"] = 6
+        allow = [*allow, *(a for a in DOCUMENTS_SINCE_V6 if a not in allow and a not in denied)]
+        data["allow_commands"] = allow
+        version = data["version"] = 6
+    if version == 6 and isinstance(allow, list) and set(V6_ALLOW_COMMANDS) <= set(allow):
+        data["allow_commands"] = [*allow, *(a for a in ANDROID_SINCE_V7 if a not in allow and a not in denied)]
+        data["version"] = 7
     return data
 
 
@@ -511,6 +572,14 @@ def ai_unapproved(cmd: dict[str, Any]) -> bool:
 
 def ai_refusal(action: str, args: dict[str, Any], os_name: str = "") -> str | None:
     """Why the AI may not run this command without the user's approval, else None (server rules, checked again)."""
+    if action in ("android_tap", "android_swipe"):
+        return f"a tap or swipe on the phone by the AI {NEEDS_APPROVAL}"
+    if action == "android_type":
+        return f"typing on the phone by the AI {NEEDS_APPROVAL}"
+    if action == "android_key" and str(args.get("key") or "") not in ANDROID_SAFE_KEYS:
+        return f"pressing {str(args.get('key'))[:20]} on the phone {NEEDS_APPROVAL}"
+    if action in ("android_pair", "android_connect"):
+        return f"pairing or connecting a phone {NEEDS_APPROVAL}"
     if action == "click_xy":
         return f"a raw click by the AI {NEEDS_APPROVAL}"
     if action == "click_text" and sensitive_text(str(args.get("text") or "")):
@@ -610,6 +679,12 @@ class Runner:
             return
         subprocess.Popen(argv, cwd=cwd, close_fds=True,  # noqa: S603 - fixed argv from the resolver, no shell
                          creationflags=0x00000010 | 0x00000200)  # CREATE_NEW_CONSOLE | CREATE_NEW_PROCESS_GROUP
+
+    def run_out(self, argv: list[str], *, timeout: float) -> tuple[int, bytes, str]:
+        """A program's raw standard output (a PNG from ``adb exec-out screencap``) and its error text apart."""
+        proc = subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True,  # noqa: S603 - fixed argv
+                              timeout=timeout, check=False, **_no_window())
+        return proc.returncode, proc.stdout or b"", (proc.stderr or b"").decode("utf-8", errors="replace")
 
     def startfile(self, target: str) -> None:
         os.startfile(target)  # type: ignore[attr-defined]  # noqa: S606 - Windows ShellExecute, no shell parsing
@@ -2731,6 +2806,121 @@ def encode_jpeg(image: Any, max_width: int, quality: int) -> tuple[str, int, int
     return base64.b64encode(buf.getvalue()).decode("ascii"), img.width, img.height
 
 
+# =============================================================================== Android phones (adb)
+class Adb:
+    """Android phones connected to this computer, through Google's adb (platform-tools): USB debugging, or wireless
+    debugging on Android 11+. Every call is a fixed argv list; what reaches the phone's own shell is quoted."""
+
+    def __init__(self, os_name: str, runner: Runner, policy: Policy) -> None:
+        self.os, self.runner, self.policy = os_name, runner, policy
+        self._binary: str | bool | None = False  # False: not looked for yet
+
+    def binary(self) -> str | None:
+        if self._binary is False:
+            self._binary = self._find()
+        return self._binary or None
+
+    def _find(self) -> str | None:
+        cfg = self.policy.section("android")
+        if not cfg.get("enabled", True):
+            return None
+        exe = "adb.exe" if self.os == "windows" else "adb"
+        configured = str(cfg.get("adb") or "").strip()
+        if configured:
+            return configured if os.path.isfile(configured) else None
+        found = shutil.which("adb")
+        if found:
+            return found
+        home = Path.home()
+        places = [Path(__file__).resolve().parent / "platform-tools" / exe,
+                  Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or home / "_none")
+                  / "platform-tools" / exe,
+                  Path(os.environ.get("LOCALAPPDATA") or home / "_none") / "Android" / "Sdk" / "platform-tools" / exe,
+                  home / "Library" / "Android" / "sdk" / "platform-tools" / exe,
+                  home / "Android" / "Sdk" / "platform-tools" / exe]
+        return next((str(p) for p in places if p.is_file()), None)
+
+    def available(self) -> bool:
+        return self.binary() is not None
+
+    def run(self, args: list[str], *, timeout: float = 20.0) -> tuple[int, str, str]:
+        adb = self.binary()
+        if adb is None:
+            raise ActionError("adb (Android platform-tools) is not installed on this computer")
+        return self.runner.run([adb, *args], timeout=timeout)
+
+    def devices(self) -> list[dict[str, Any]]:
+        """The phones adb sees: serial, state (device / unauthorized / offline), model and how it is connected."""
+        rc, out, _err = self.run(["devices", "-l"], timeout=10)
+        phones = []
+        for line in out.splitlines()[1:] if rc == 0 else []:
+            parts = line.split()
+            if len(parts) < 2 or not ANDROID_SERIAL_RE.match(parts[0]):
+                continue
+            extra = dict(p.split(":", 1) for p in parts[2:] if ":" in p)
+            wifi = ":" in parts[0] or "_adb-tls-connect" in parts[0]
+            phones.append({"serial": parts[0], "state": parts[1][:20],
+                           "model": (extra.get("model") or extra.get("device") or "Android phone")
+                           .replace("_", " ")[:60],
+                           "transport": "wifi" if wifi else "usb"})
+        return phones[:8]
+
+    def choose(self, serial: Any) -> str:
+        """The phone to use: the one named, or the only one that is ready."""
+        if serial:
+            serial = str(serial)
+            if not ANDROID_SERIAL_RE.match(serial):
+                raise Refused("invalid phone serial")
+            return serial
+        ready = [p for p in self.devices() if p["state"] == "device"]
+        if len(ready) == 1:
+            return ready[0]["serial"]
+        if not ready:
+            waiting = [p for p in self.devices() if p["state"] == "unauthorized"]
+            if waiting:
+                raise ActionError("the phone asks whether to allow USB debugging from this computer: accept it on "
+                                  "the phone (tick 'Always allow'), then try again")
+            raise ActionError("no Android phone is connected: plug it in with USB debugging on, or pair it for "
+                              "wireless debugging (Devices page)")
+        raise Refused("several phones are connected - say which one: " + ", ".join(p["model"] for p in ready))
+
+    def shell(self, serial: str, command: str, *, timeout: float = 20.0) -> str:
+        rc, out, err = self.run(["-s", serial, "shell", command], timeout=timeout)
+        if rc != 0:
+            raise ActionError(f"the phone said: {(err or out).strip()[:200] or f'exit code {rc}'}")
+        return out
+
+    def packages(self, serial: str) -> list[str]:
+        out = self.shell(serial, "pm list packages -3", timeout=30) + self.shell(serial, "pm list packages -s",
+                                                                                     timeout=30)
+        return sorted({line.split(":", 1)[1].strip() for line in out.splitlines() if line.startswith("package:")})
+
+    def package_for(self, serial: str, app: str) -> str:
+        key = " ".join(app.lower().split())
+        if ANDROID_PACKAGE_RE.match(app) and "." in app:
+            return app
+        installed = self.packages(serial)
+        known = ANDROID_APPS.get(key)
+        if known and known in installed:
+            return known
+        word = re.sub(r"[^a-z0-9]", "", key)
+        hits = [p for p in installed if word and word in p.lower().replace("_", "")]
+        if known and not hits:
+            raise ActionError(f"{app} is not installed on the phone")
+        if not hits:
+            raise ActionError(f"no app called {app} is installed on the phone")
+        return min(hits, key=len)
+
+    def screenshot(self, serial: str) -> bytes:
+        adb = self.binary()
+        if adb is None:
+            raise ActionError("adb (Android platform-tools) is not installed on this computer")
+        rc, png, err = self.runner.run_out([adb, "-s", serial, "exec-out", "screencap", "-p"], timeout=30)
+        if rc != 0 or not png.startswith(b"\x89PNG"):
+            raise ActionError(f"the phone sent no screenshot ({(err or '').strip()[:120] or 'locked or asleep?'})")
+        return png
+
+
 # =============================================================================== dispatcher
 class Dispatcher:
     """Runs one command: policy -> approval flag -> boundary checks -> action. Returns the result payload."""
@@ -2738,7 +2928,8 @@ class Dispatcher:
     def __init__(self, policy: Policy, *, os_name: str | None = None, runner: Runner | None = None,
                  screen: Screen | None = None, gui: Gui | None = None, ocr: Ocr | None = None,
                  foreground: Foreground | None = None, resolver: AppResolver | None = None,
-                 log_lines: deque | None = None, windows: Windows | None = None, uia: Any = None) -> None:
+                 log_lines: deque | None = None, windows: Windows | None = None, uia: Any = None,
+                 adb: Adb | None = None) -> None:
         self.policy = policy
         self.os = os_name or current_os()
         self.runner = runner or Runner()
@@ -2749,6 +2940,7 @@ class Dispatcher:
         self.resolver = resolver or AppResolver(self.os)
         self.windows = windows or Windows(self.os, self.runner)
         self.uia = uia if uia is not None else Uia(self.os)
+        self.adb = adb or Adb(self.os, self.runner, policy)
         self.log_lines = log_lines if log_lines is not None else deque(maxlen=300)
         self.gui_lock = asyncio.Lock()
         self.scheduled_shutdown: dict[int, bool] = {}
@@ -2788,6 +2980,10 @@ class Dispatcher:
             if action == "run_console" and (self.os != "windows" or not self.policy.section("console").get("enabled")):
                 continue
             if action == "open_document" and not self.policy.section("documents").get("enabled"):
+                continue
+            if action.startswith("android_") and not self.adb.available():
+                continue
+            if action in ANDROID_INPUT and not self.policy.section("android").get("input", True):
                 continue
             caps.append(action)
         return caps
@@ -2886,6 +3082,154 @@ class Dispatcher:
         await asyncio.to_thread(opener or self.runner.spawn, argv)
         return {"message": f"launched {plan.label}" + (" in a console window" if console else ""), "app": plan.label,
                 "via": "console" if console else plan.kind, "args": list(extra or [])}
+
+    # ------------------------------------------------------------------ Android phones (adb)
+    async def _phone(self, args: dict[str, Any]) -> str:
+        return await asyncio.to_thread(self.adb.choose, args.get("serial"))
+
+    def _input_allowed(self) -> None:
+        if not self.policy.section("android").get("input", True):
+            raise Refused("taps, swipes, typing and keys on the phone are switched off in this computer's policy.json "
+                          "(android.input)")
+
+    async def do_android_devices(self, args: dict[str, Any], progress: Progress, cancel: asyncio.Event,
+                                 cmd: dict[str, Any]) -> dict[str, Any]:
+        phones = await asyncio.to_thread(self.adb.devices)
+        ready = [p for p in phones if p["state"] == "device"]
+        waiting = [p for p in phones if p["state"] == "unauthorized"]
+        message = (", ".join(f"{p['model']} ({p['transport']})" for p in ready) or "no phone is ready") + (
+            f"; {len(waiting)} waiting for 'Allow USB debugging' on the phone" if waiting else "")
+        return {"phones": phones, "message": message}
+
+    async def do_android_open_url(self, args: dict[str, Any], progress: Progress, cancel: asyncio.Event,
+                                  cmd: dict[str, Any]) -> dict[str, Any]:
+        url = check_url(str(args.get("url") or ""))
+        serial = await self._phone(args)
+        await progress(f"Opening {url[:80]} on the phone…")
+        out = await asyncio.to_thread(self.adb.shell, serial,
+                                      "am start -a android.intent.action.VIEW -d " + android_quote(url))
+        if re.search(r"^Error", out, re.M):
+            raise ActionError(f"the phone could not open it: {out.strip()[:200]}")
+        return {"message": f"opened {url} on the phone", "url": url, "serial": serial}
+
+    async def do_android_launch_app(self, args: dict[str, Any], progress: Progress, cancel: asyncio.Event,
+                                    cmd: dict[str, Any]) -> dict[str, Any]:
+        name = " ".join(str(args.get("app") or "").split())
+        if not APP_NAME_RE.match(name):
+            raise Refused("invalid app name")
+        serial = await self._phone(args)
+        package = await asyncio.to_thread(self.adb.package_for, serial, name)
+        await progress(f"Opening {name} on the phone…")
+        out = await asyncio.to_thread(self.adb.shell, serial,
+                                      f"monkey -p {package} -c android.intent.category.LAUNCHER 1")
+        if "No activities found" in out or "monkey aborted" in out.lower():
+            raise ActionError(f"{name} has nothing to open on the phone")
+        return {"message": f"opened {name} on the phone", "app": name, "package": package, "serial": serial}
+
+    async def do_android_screenshot(self, args: dict[str, Any], progress: Progress, cancel: asyncio.Event,
+                                    cmd: dict[str, Any]) -> dict[str, Any]:
+        from PIL import Image
+
+        serial = await self._phone(args)
+        await progress("Taking a screenshot of the phone…")
+        png = await asyncio.to_thread(self.adb.screenshot, serial)
+        image = Image.open(io.BytesIO(png))
+        image.load()
+        max_w = min(max(int(args.get("max_width") or 720), 320), 1600)
+        b64, w, h = await asyncio.to_thread(encode_jpeg, image, max_w, 80)
+        return {"image_b64": b64, "width": w, "height": h, "screen_width": image.width,
+                "screen_height": image.height, "serial": serial,
+                "message": f"{image.width}×{image.height} screenshot of the phone"}
+
+    async def do_android_info(self, args: dict[str, Any], progress: Progress, cancel: asyncio.Event,
+                              cmd: dict[str, Any]) -> dict[str, Any]:
+        serial = await self._phone(args)
+
+        def read() -> dict[str, Any]:
+            model = self.adb.shell(serial, "getprop ro.product.model").strip()[:60]
+            release = self.adb.shell(serial, "getprop ro.build.version.release").strip()[:20]
+            battery = self.adb.shell(serial, "dumpsys battery")
+            size = re.search(r"(\d{3,5})x(\d{3,5})", self.adb.shell(serial, "wm size"))
+            level = re.search(r"level:\s*(\d{1,3})", battery)
+            plugged = re.search(r"(?:AC|USB|Wireless) powered:\s*true", battery)
+            info = {"model": model or "Android phone", "android": release, "serial": serial,
+                    "battery": int(level.group(1)) if level else None, "charging": bool(plugged),
+                    "screen": {"w": int(size.group(1)), "h": int(size.group(2))} if size else None}
+            info["message"] = " · ".join(x for x in (info["model"], f"Android {release}" if release else "",
+                                                     f"battery {info['battery']}%" if level else "") if x)
+            return info
+
+        return await asyncio.to_thread(read)
+
+    async def do_android_tap(self, args: dict[str, Any], progress: Progress, cancel: asyncio.Event,
+                             cmd: dict[str, Any]) -> dict[str, Any]:
+        self._input_allowed()
+        x, y = (int(args.get(k)) for k in ("x", "y"))
+        if not (0 <= x <= 10000 and 0 <= y <= 10000):
+            raise Refused("the point lies outside the phone's screen")
+        serial = await self._phone(args)
+        await asyncio.to_thread(self.adb.shell, serial, f"input tap {x} {y}", timeout=10)
+        return {"message": f"tapped the phone at ({x}, {y})", "x": x, "y": y}
+
+    async def do_android_swipe(self, args: dict[str, Any], progress: Progress, cancel: asyncio.Event,
+                               cmd: dict[str, Any]) -> dict[str, Any]:
+        self._input_allowed()
+        points = [int(args.get(k)) for k in ("x1", "y1", "x2", "y2")]
+        ms = min(max(int(args.get("ms") or 300), 50), 3000)
+        if not all(0 <= p <= 10000 for p in points):
+            raise Refused("the swipe leaves the phone's screen")
+        serial = await self._phone(args)
+        await asyncio.to_thread(self.adb.shell, serial, "input swipe " + " ".join(map(str, points)) + f" {ms}",
+                                timeout=10)
+        return {"message": "swiped on the phone", "points": points, "ms": ms}
+
+    async def do_android_type(self, args: dict[str, Any], progress: Progress, cancel: asyncio.Event,
+                              cmd: dict[str, Any]) -> dict[str, Any]:
+        self._input_allowed()
+        text = str(args.get("text") or "")
+        if not 1 <= len(text) <= 500 or control_chars(text):
+            raise Refused("type 1-500 characters without Enter or other control keys (press enter as a key)")
+        serial = await self._phone(args)
+        await progress("Typing on the phone…")
+        await asyncio.to_thread(self.adb.shell, serial, "input text " + android_input_text(text), timeout=30)
+        return {"message": f"typed {len(text)} characters on the phone", "chars": len(text)}
+
+    async def do_android_key(self, args: dict[str, Any], progress: Progress, cancel: asyncio.Event,
+                             cmd: dict[str, Any]) -> dict[str, Any]:
+        self._input_allowed()
+        key = str(args.get("key") or "")
+        if key not in ANDROID_KEYS:
+            raise Refused(f"unknown phone key {key[:20]!r}")
+        serial = await self._phone(args)
+        await asyncio.to_thread(self.adb.shell, serial, f"input keyevent {ANDROID_KEYS[key]}", timeout=10)
+        return {"message": f"pressed {key.replace('_', ' ')} on the phone", "key": key}
+
+    def _lan_host(self, args: dict[str, Any]) -> str:
+        host = str(args.get("host") or "").strip()
+        if not ANDROID_HOST_RE.match(host):
+            raise Refused("give the address and port that the phone's Wireless debugging screen shows "
+                          "(address:port)")
+        if not ipaddress.ip_address(host.rsplit(":", 1)[0]).is_private:
+            raise Refused("a phone for wireless debugging must be on your own network")
+        return host
+
+    async def do_android_pair(self, args: dict[str, Any], progress: Progress, cancel: asyncio.Event,
+                              cmd: dict[str, Any]) -> dict[str, Any]:
+        host, code = self._lan_host(args), str(args.get("code") or "").strip()
+        if not ANDROID_PAIR_CODE_RE.match(code):
+            raise Refused("the pairing code is the six digits the phone shows")
+        rc, out, err = await asyncio.to_thread(self.adb.run, ["pair", host, code], timeout=30)
+        if rc != 0 or "successfully paired" not in out.lower():
+            raise ActionError(f"pairing failed: {(err or out).strip()[:200]}")
+        return {"message": "paired - now connect it with the address on the Wireless debugging screen", "host": host}
+
+    async def do_android_connect(self, args: dict[str, Any], progress: Progress, cancel: asyncio.Event,
+                                 cmd: dict[str, Any]) -> dict[str, Any]:
+        host = self._lan_host(args)
+        rc, out, err = await asyncio.to_thread(self.adb.run, ["connect", host], timeout=30)
+        if rc != 0 or not re.search(r"\bconnected to\b", out):
+            raise ActionError(f"could not connect: {(err or out).strip()[:200]}")
+        return {"message": f"connected to {host}", "phones": await asyncio.to_thread(self.adb.devices)}
 
     async def do_open_document(self, args: dict[str, Any], progress: Progress, cancel: asyncio.Event,
                                cmd: dict[str, Any]) -> dict[str, Any]:
@@ -4044,11 +4388,15 @@ def local_addresses() -> list[str]:
 
 
 def agent_features(dispatcher: Dispatcher) -> list[str]:
-    """:data:`FEATURES` plus ``uia`` when Windows UI Automation can be used here (checked lazily)."""
+    """:data:`FEATURES` plus ``uia`` when Windows UI Automation can be used here and ``android`` when adb is installed
+    (checked lazily)."""
     found = list(FEATURES)
     with contextlib.suppress(Exception):
         if dispatcher.uia.available():
             found.append("uia")
+    with contextlib.suppress(Exception):
+        if dispatcher.adb.available():
+            found.append("android")
     return found
 
 
@@ -4230,7 +4578,11 @@ class AgentClient:
         del psutil_warm
         while True:
             await asyncio.sleep(HEARTBEAT_S)
-            await self._emit("heartbeat", heartbeat_stats())
+            stats = heartbeat_stats()
+            if self.dispatcher.adb.available():  # the phones connected right now (plugged in or paired)
+                with contextlib.suppress(Exception):
+                    stats["android"] = await asyncio.to_thread(self.dispatcher.adb.devices)
+            await self._emit("heartbeat", stats)
 
     async def run_forever(self) -> int:
         import socketio

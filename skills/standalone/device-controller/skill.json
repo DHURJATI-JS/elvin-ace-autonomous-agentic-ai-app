@@ -1,0 +1,45 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "device-controller",
+  "version": "1.9.0",
+  "title": "Device controller",
+  "description": "Controls your computers (\"this device\" = the one you chat from): apps, websites, documents, ipconfig, clicks (by name or by looking at the screen with a grid), typing, Claude Code in VS Code, power.",
+  "category": "devices",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [
+      "devices"
+    ],
+    "tools": [
+      "device.list",
+      "device.launch_app",
+      "device.open_url",
+      "device.click_text",
+      "device.type",
+      "device.focus_window",
+      "device.run_recipe",
+      "device.operate",
+      "device.open_document",
+      "device.click_on",
+      "device.claude_code",
+      "device.power",
+      "device.block"
+    ]
+  },
+  "files": {
+    "skill": "device-controller.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "device-controller.md": "e3ae54dba3debc6fd4e6bc78830b49947fc3dd230da6d492769071e6783efac6",
+    "README.md": "71d26a0f52a7ee760f12d48c8c42e2305197e15d8b8821e927ec0996443516fd"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "cdaec5b644047e8ba839341ee3f2101113661d0575c6b5e93779c6fb2967f487"
+  }
+}

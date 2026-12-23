@@ -1,0 +1,32 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "model-delegation",
+  "version": "1.1.0",
+  "title": "Delegate to other AI models",
+  "description": "Hands a task to another AI model or agent you registered (Codex, Gemini, a local llama, Claude Code...) and brings its answer back into the chat.",
+  "category": "meta",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [],
+    "tools": [
+      "models.list",
+      "models.ask"
+    ]
+  },
+  "files": {
+    "skill": "model-delegation.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "model-delegation.md": "b7ccd82afc5d31b4870ac62e2948dea710cce9b1e435036db2f59e63874b5a14",
+    "README.md": "5d41eff1589efc7007e7648052d25552455895a87c09b903bf55d77ae6b20ef2"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "45c57968d03cd329697a4079bf303be93d9e81e54eb8b512d65644229a9a3500"
+  }
+}

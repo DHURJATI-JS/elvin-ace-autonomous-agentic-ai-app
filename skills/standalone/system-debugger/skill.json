@@ -1,0 +1,35 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "system-debugger",
+  "version": "1.1.0",
+  "title": "System debugger",
+  "description": "Debugs Elvin Ace and your projects - system status, past error lessons, vulnerability scans and bug hunts - with critical boundaries: deletes and posts always need confirmation.",
+  "category": "system",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [],
+    "tools": [
+      "system.status",
+      "memory.search",
+      "code.scan_vulns",
+      "code.bug_hunt",
+      "code.run"
+    ]
+  },
+  "files": {
+    "skill": "system-debugger.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "system-debugger.md": "453771c6f0fa6db3141d132aa417d7abd6de7f7961a80891531546d39f6acbe1",
+    "README.md": "4ecbf4f48717793e78d11ee606991512a41a714184b8d8eebe82272e0db034e6"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "371d63226091020c1e7786c25bbe3860c29e90d657739579ab126cce0d81f45b"
+  }
+}

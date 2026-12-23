@@ -1,6 +1,7 @@
 # Device controller
 
-> Controls the computers you paired with Elvin Ace: apps, websites, documents, clicks, typing, Claude Code and power.
+> Controls the computers you paired with Elvin Ace, and Android phones connected to them: apps, websites, documents,
+> clicks, typing, Claude Code and power.
 
 ## What it does
 
@@ -17,22 +18,27 @@
 - Shows the network configuration (`ipconfig`) without changing anything, takes screenshots and shows system
   information.
 - Shuts down, restarts, locks or puts a device to sleep, and blocks a device from using the app.
+- **Android phones and tablets** connected to a paired computer (USB debugging, or wireless debugging on Android 11+,
+  through Google's adb): opens web pages and apps on them, takes screenshots, reads the battery and Android version,
+  and - after your approval - taps, swipes, types and presses keys. Home, Back and the volume keys need no approval.
 
 It says directly what it cannot do: play games or react in real time, get past logins, CAPTCHAs or paywalls, control
-devices without the Elvin agent (phones, TVs, consoles), or delete files and format drives on a computer.
+iPhones, iPads, TVs, consoles or smart-home devices, or delete files and format drives on a computer. An Android phone
+that is not connected yet gets the steps to connect it.
 
 “This device”, “my pc” and “here” mean the device you are chatting from. If that is the PC Elvin Ace runs on and it is
-not paired yet, Elvin offers to pair it first. Phones and browser tabs are not devices.
+not paired yet, Elvin offers to pair it first. Browser tabs are not devices; “my phone” is an Android phone connected to
+one of your computers.
 
 ## When the AI uses it
 
 When you ask it to do something on one of your computers.
 
 - “Open Spotify on my laptop”
-- “Open YouTube” (or any website)
 - “Open ipconfig on this device”
 - “Say hi to Claude Code in VS Code on this PC”
 - “Shut down the gaming PC”
+- “Open YouTube on my phone” (an Android phone connected to a paired computer)
 
 ## Inputs and outputs
 
@@ -73,18 +79,19 @@ first time asks too. Nothing happens on a device before you answer.
 
 ## Version
 
-Version **1.8.3** · built-in skill, file `device-controller.md` · needs Elvin Ace 1.0.0 or newer
+Version **1.9.0** · built-in skill, file `device-controller.md` · needs Elvin Ace 1.1.0 or newer
 
 ## Routing
 
 Which requests this skill handles is written in the skill file itself, under `routing`:
 
+- `phone`: an Android phone or tablet connected to a paired computer (adb): pages, apps, screenshots, taps and typing (“open YouTube on my phone”). Tools: `phone.list`, `phone.open_url`, `phone.launch_app`, `phone.screenshot` and 5 more
 - `device`: the user's computers: opening apps, typing, screenshots, shutting down (“shut down my laptop”). Tools: `device.list`, `device.launch_app`, `device.open_url`, `device.network_info` and 14 more
 - `network`: the network setup of a device (IP address, DNS, Wi-Fi) (“what's my ip address?”). Tools: `device.network_info`, `device.list`, `device.launch_app`, `system.connections` and 4 more
 - `claude_code`: passing a task to Claude Code (“tell Claude Code to run the tests”). Tools: `device.operate`, `device.claude_code`, `device.list`
 - `recipe`: tasks with a saved, tested procedure. Tools: `device.run_recipe`, `device.operate`, `device.list`
 - `device_task`: one clear thing on a computer: open a site, app or document, click, type (“open YouTube”). Tools: `device.open_url`, `device.launch_app`, `device.operate`, `device.click_on` and 4 more
 
-Simple requests work without an AI model, through quick steps with `device.network_info`, `device.list`.
+Simple requests work without an AI model, through quick steps with `phone.open_url`, `phone.launch_app`, `phone.screenshot`, `phone.info`, `phone.list`, `device.network_info`, `device.list`.
 
 Some requests are answered directly, because they cannot be done: “play Elden Ring for me”, “beat the next boss for me”, “drive the car in the game for me”, “solve the captcha for me”, “get past the paywall on this site”, “crack the password of this account”, “format my d: drive”, “open YouTube on my phone”.

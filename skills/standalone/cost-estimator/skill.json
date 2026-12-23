@@ -1,0 +1,32 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "cost-estimator",
+  "version": "1.1.0",
+  "title": "Cost estimator",
+  "description": "Estimates the cost of a build from drawings: extracts the component list, finds web prices and gives a low/likely/high range with sources, asking when unsure.",
+  "category": "finance",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [],
+    "tools": [
+      "estimate.from_drawing",
+      "answer.compose"
+    ]
+  },
+  "files": {
+    "skill": "cost-estimator.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "cost-estimator.md": "4314a3641acb75ce06cbd8237264be0a3e4bbf34e57a1baf60ed7d29705f0e4b",
+    "README.md": "049037adf593037ec937d79725c25c28c38095d97636b9ee23137d7ff900e897"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "03065973885f1ee8c65e7bd3c0c29ec39cff8f9d86ea88659fe2e35d0d1b0553"
+  }
+}

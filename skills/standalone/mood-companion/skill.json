@@ -1,0 +1,33 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "mood-companion",
+  "version": "1.1.0",
+  "title": "Mood companion",
+  "description": "Suggests mood-based music, videos and a 'what to do today' plan from 6-hour scope memories that expire or are invalidated when your mood improves.",
+  "category": "wellbeing",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [],
+    "tools": [
+      "mood.today",
+      "media.play",
+      "media.search_videos"
+    ]
+  },
+  "files": {
+    "skill": "mood-companion.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "mood-companion.md": "ae63348366cab111c499ddd1d90fd50ccef4b9363d80e6d4d65acd53eda25407",
+    "README.md": "32056f5bfb93349e79abf10383dad5c0c03b53354c4f2a71b2c63cc03551ce18"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "cd8fa5b2ce52f592dcb977291cdfbed1c67798cfaa75e41dfa08d9c1bff39118"
+  }
+}

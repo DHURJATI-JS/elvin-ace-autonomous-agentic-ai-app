@@ -2,30 +2,7 @@
   "about": "Custom skills that passed the validation pipeline. Not loaded automatically: copy a file into skills/custom/ and use 'Verify & import' on the Skills page (virus scan, integrity checks, dry-run, approval).",
   "format": "elvin-ace-training/skills",
   "generated_by": "scripts/export_training_data.py",
-  "items": [
-    {
-      "category": "finance",
-      "file": "skills/auto-apple-current-price-stock.md",
-      "name": "auto-apple-current-price-stock",
-      "sha256": "cc6b2404256900752fdd709f25533f25df17486ab6cf6903be059350a2796441",
-      "title": "Document Automation",
-      "tools": [
-        "market.quote"
-      ],
-      "version": "1.0.0"
-    },
-    {
-      "category": "productivity",
-      "file": "skills/auto-show-to-do.md",
-      "name": "auto-show-to-do",
-      "sha256": "38d882d4d56400f00da1a5cb26393480e3cbdc9ea1a260823355e1d56ab1d3a9",
-      "title": "Document Automation",
-      "tools": [
-        "todo.list"
-      ],
-      "version": "1.0.0"
-    }
-  ],
+  "items": [],
   "license": "MIT, like the code (see LICENSE). Source URLs point to third-party pages that keep their own terms; no third-party article text is included.",
   "version": 1
 }

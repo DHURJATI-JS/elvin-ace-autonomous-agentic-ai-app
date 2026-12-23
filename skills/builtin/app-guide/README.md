@@ -4,9 +4,9 @@
 
 ## What it does
 
-The App guide searches the documentation that ships with the app (the Docs page: the README user guide, developer
+The App guide searches the documentation that ships with the app (the Docs page: the user guide, developer
 guide, tool catalogue, the guide to writing skills, model runtimes, device agent and browser extension). It reads the
-best matching sections, README sections first, and writes a short answer with the steps and the page to open. Each
+best matching sections, user guide sections first, and writes a short answer with the steps and the page to open. Each
 section it used is linked, so you can read the full text.
 
 ## When the AI uses it
@@ -43,7 +43,7 @@ runs anything.
 
 ## Version
 
-Version **1.1.0** · built-in skill, file `app-guide.md` · needs Elvin Ace 1.0.0 or newer
+Version **1.1.1** · built-in skill, file `app-guide.md` · needs Elvin Ace 1.0.0 or newer
 
 ## Routing
 

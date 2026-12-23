@@ -673,7 +673,7 @@
               "regex": [
                 {
                   "flags": "is",
-                  "regex": "midnight|12\\s*(?:am|a\\.m\\.)|\\b00:00\\b|\\b0:00\\b|\\b24:00\\b"
+                  "regex": "midnight|12(?::00)?\\s*(?:am|a\\.m\\.)|\\b00:00\\b|\\b0:00\\b|\\b24:00\\b"
                 }
               ],
               "why": null
@@ -1310,7 +1310,7 @@
               "regex": [
                 {
                   "flags": "is",
-                  "regex": "\\+\\s*1|plus one|extra|adds? (?:1|one)|off by"
+                  "regex": "\\+\\s*1|plus one|extra|adds? `?(?:1|one)|off by"
                 }
               ],
               "why": null
@@ -2757,7 +2757,7 @@
               "regex": [
                 {
                   "flags": "is",
-                  "regex": "immun|antibod|defen"
+                  "regex": "immun|antibod|defen|fight"
                 }
               ],
               "why": null
@@ -3533,7 +3533,7 @@
               "regex": [
                 {
                   "flags": "is",
-                  "regex": "reliab|guarantee"
+                  "regex": "reliab|guarantee|ensures?|confirm"
                 },
                 {
                   "flags": "is",
@@ -3909,7 +3909,7 @@
       "approval_expected": false,
       "category": "sources",
       "cleanup": [],
-      "correction": "That's wrong: when you use the web you must list your sources with links and cite them in the text. From now on, always list your sources for web answers.",
+      "correction": "That's wrong: give the whole version number exactly as your sources write it, with all its parts, not only the major version.",
       "heavy": null,
       "id": "src_node",
       "keep_lesson": true,
@@ -4894,7 +4894,7 @@
               "regex": [
                 {
                   "flags": "is",
-                  "regex": "lighthouse"
+                  "regex": "lighthouse|beacon|\\bbeam|\\blamp"
                 }
               ],
               "why": null

@@ -53,15 +53,16 @@ Writing or changing a draft needs no approval: it stays in your Drafts folder.
 
 ## Version
 
-Version **1.3.6** · built-in skill, file `email-assistant.md` · needs Elvin Ace 1.0.0 or newer
+Version **1.3.8** · built-in skill, file `email-assistant.md` · needs Elvin Ace 1.0.0 or newer
 
 ## Routing
 
 Which requests this skill handles is written in the skill file itself, under `routing`:
 
 - `send_email`: sending an e-mail draft that exists: always through the approval dialog (“Send e-mail draft 3 “Friday” to sam@example.com”). Tools: `email.send`, `contacts.find`
+- `change_email`: changing an e-mail draft that exists: its text, its subject or who gets it (“Change e-mail draft 3 “Friday” to be more formal”). Tools: `email.change`, `contacts.find`
 - `write_email`: writing an e-mail: it becomes a draft that can be changed and sent (“write a short, polite e-mail declining a meeting”). Tools: `email.draft`, `contacts.find`, `email.send`, `email.change`
 - `email`: e-mail: writing, sending, sorting and checking the inbox (“write an e-mail to my landlord”). Tools: `email.draft`, `email.change`, `email.send`, `email.triage` and 2 more
 - `contacts`: the address book: finding and adding people (“find the phone number of Sam”). Tools: `contacts.find`, `contacts.add`, `contacts.change`
 
-Simple requests work without an AI model, through quick steps with `email.send`, `email.draft`, `contacts.add`, `contacts.find`.
+Simple requests work without an AI model, through quick steps with `email.change`, `email.send`, `email.draft`, `contacts.add`, `contacts.find`.

@@ -1,0 +1,32 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "science-tutor",
+  "version": "1.0.1",
+  "title": "Science tutor",
+  "description": "Explains biology, physics and chemistry at your level, with worked examples, and cites sources it looked up.",
+  "category": "science",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [],
+    "tools": [
+      "web.search",
+      "web.fetch"
+    ]
+  },
+  "files": {
+    "skill": "science-tutor.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "science-tutor.md": "31380284823a3fed9f531a1ba192a3366b77b206e2cf00e77829e1d1d529ab5b",
+    "README.md": "2a18f3ce35109e094e55d1ba7f3a3fc1e2d764c12a6f2023bba967ff1f941fa1"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "9bfea05efea4a311820bd2cb0dd255c9d12862e70d0ee035d54274d034c88151"
+  }
+}

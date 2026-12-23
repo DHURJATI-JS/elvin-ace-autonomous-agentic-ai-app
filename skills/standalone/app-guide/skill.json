@@ -1,0 +1,32 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "app-guide",
+  "version": "1.1.1",
+  "title": "App guide",
+  "description": "Answers questions about Elvin Ace itself - how do I..., what can it do, where is... - from the in-app documentation, with links to the sections.",
+  "category": "meta",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [],
+    "tools": [
+      "docs.search",
+      "answer.compose"
+    ]
+  },
+  "files": {
+    "skill": "app-guide.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "app-guide.md": "6c63c6171464c9b4259c8b0371611f853f12d739776892d43e10f952de5517ee",
+    "README.md": "d42acf44936ec82e369d0cdd03186de9ccf20d68f5afaa2418710825178dcc73"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "83e307432e563742c5f084f4867f6f508ef3de3dcc33113f91701a32f33b1d3e"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "character-voice",
+  "version": "1.1.0",
+  "title": "Character voice",
+  "description": "Role-play characters that speak in their own cloned voice (Whisper turbo + Chatterbox turbo), with Kokoro or the browser voice as fallback.",
+  "category": "voice",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [
+      "voice"
+    ],
+    "tools": [
+      "characters.list",
+      "characters.use",
+      "voice.speak",
+      "voice.transcribe"
+    ]
+  },
+  "files": {
+    "skill": "character-voice.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "character-voice.md": "9a7bac3dd6508008b9eef8b67a30baa9ae471e1f90757c2f9f39f52b86cf45aa",
+    "README.md": "530b7b579cd5296075c3448823ca5868858e698ec00ed138a5f3d1e911d24ec9"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "1afe82a9b542790088552baa8622b35a1a5745e065af7a3997a7a0402661652f"
+  }
+}

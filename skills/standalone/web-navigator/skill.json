@@ -1,0 +1,42 @@
+{
+  "format": "elvin-ace-skill/1",
+  "name": "web-navigator",
+  "version": "1.3.4",
+  "title": "Web navigator",
+  "description": "Finds its way around any website: recognises the menu, search, sign-in, settings and cookie notice on the page itself and clicks, types or reads the right thing.",
+  "category": "web",
+  "author": "Elvin Ace",
+  "requires": {
+    "min_app_version": "1.0.0",
+    "platforms": [
+      "any"
+    ],
+    "features": [
+      "browser",
+      "ocr",
+      "vision"
+    ],
+    "tools": [
+      "browser.open",
+      "browser.scan",
+      "browser.screenshot",
+      "browser.ocr",
+      "browser.locate",
+      "browser.click",
+      "browser.type",
+      "browser.read"
+    ]
+  },
+  "files": {
+    "skill": "web-navigator.md",
+    "readme": "README.md"
+  },
+  "sha256": {
+    "web-navigator.md": "f22014a0652d6ac6d09a4537974b3f7a9637a05d225d2e0eb9c3f5d4a6848480",
+    "README.md": "f3f767a94e6299b5d8e74d718c07c27388dfc6a11c108336cfc8ae2fe474bd41"
+  },
+  "origin": {
+    "builtin": true,
+    "sha256": "9f915d011d50096a189ff118fbd5246a540aacd082f9069d5715a2e63397cd19"
+  }
+}

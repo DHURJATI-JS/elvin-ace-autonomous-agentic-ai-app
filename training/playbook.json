@@ -7,13 +7,31 @@
       "action": {
         "do": "hint",
         "tools": [
+          "browser.screenshot",
+          "browser.locate"
+        ]
+      },
+      "cause": "The tool reported: nothing on this page matches <value>.",
+      "evidence": {
+        "successes": 2,
+        "tries": 2
+      },
+      "id": "pb-2eadbf660410",
+      "instruction": "Use `browser.screenshot` then `browser.locate` instead; the arguments depend on the request.",
+      "signature": "nothing on this page matches <value>",
+      "tool": "browser.locate"
+    },
+    {
+      "action": {
+        "do": "hint",
+        "tools": [
           "web.fetch"
         ]
       },
       "cause": "The tool reported: <url> <w> it answered with an access block.",
       "evidence": {
-        "successes": 4,
-        "tries": 4
+        "successes": 5,
+        "tries": 5
       },
       "id": "pb-670043d2f641",
       "instruction": "Use `web.fetch` instead; the arguments depend on the request.",
@@ -46,8 +64,8 @@
       },
       "cause": "The tool reported: it answered with a <w> instead of the page.",
       "evidence": {
-        "successes": 6,
-        "tries": 6
+        "successes": 12,
+        "tries": 12
       },
       "id": "pb-bf63163ab1c2",
       "instruction": "Use `web.fetch` instead; the arguments depend on the request.",

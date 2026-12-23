@@ -1,7 +1,7 @@
 ---json
 {
   "schema_version": "1.0",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "builtin": true,
   "permanent": true,
   "author": "Elvin Ace",
@@ -219,8 +219,9 @@ can add "in Fahrenheit" or "in Celsius"; otherwise it uses what is usual in that
 
 ## Instructions
 
-- Answer the question first, in one sentence: yes or no for "will it rain", a temperature for "how warm". Take the numbers
-  from `asked_about` (the day asked about) or from `now` ("right now", "outside").
+- Answer the question first, in one sentence that names the place as in `place`: yes or no for "will it rain", a
+  temperature for "how warm", the sky and the temperatures for "what is it like". Take the numbers from `asked_about`
+  (the day asked about) or from `now` ("right now", "outside").
 - Then one or two sentences with what matters for that question: sky, lowest and highest temperature, chance of rain, strong
   wind. For several days use a short list, one line per day.
 - If `part` is there (morning, afternoon, evening, night), answer for that part of the day.

@@ -2,7 +2,7 @@
 {
   "schema_version": "1.0",
   "name": "web-navigator",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "title": "Web navigator",
   "summary": "Finds its way around any website: recognises the menu, search, sign-in, settings and cookie notice on the page itself and clicks, types or reads the right thing.",
   "description": "The web navigator is how Elvin Ace works websites in its built-in browser. It knows no site by heart: on every page it works out where the menu, the search box, sign-in, settings, language choice, tabs, page numbers and cookie notices are, by their role, label, look and position, in many languages. Give it a goal such as finding the opening hours, opening a section or changing a setting, and it chooses the next step from what is on the page, checks after each step whether it came closer, and tries another way when the layout differs: the menu, the site's own search, scrolling, then a web search for the page. For a single action it locates the exact button or field by fusing the page source, the live page, OCR and Gemma vision. It remembers per site, in words, what worked, as a hint for the next visit. Use it for any task that needs a real website.",
@@ -45,6 +45,23 @@
         "examples": ["search the web for the best running shoes"],
         "tools": ["web.search", "browser.open", "browser.read", "web.fetch", "api.find_alternative"],
         "request_when": ["fresh"],
+        "web": "join"
+      },
+      {
+        "intent": "search_web",
+        "about": "an explicit request to search the web: the search really runs, never an answer from memory",
+        "rank": 339,
+        "patterns": [
+          "\\b(?:search|google|look\\s(?:it\\s|that\\s|this\\s)?up)\\b[^.?!\\n]{0,80}?\\b(?:on\\s)?(?:the\\s)?(?:web|internet|online)\\b",
+          "^\\W*(?:please\\s+)?(?:(?:can|could|would)\\s+you\\s+(?:please\\s+)?)?google\\b"
+        ],
+        "unless": [
+          "\\b(?:on|in|with|using)\\s(?:my|the|this|a)\\s(?:[\\w-]{1,20}\\s){0,2}(?:phone|pc|computer|laptop|desktop|tablet|ipad|tv|device|mac|chrome|firefox|edge|brave)\\b"
+        ],
+        "examples": ["Search the web for the population of Portugal and give your sources."],
+        "tools": ["web.search", "browser.open", "browser.read", "web.fetch"],
+        "request": "always",
+        "must_run": "matched",
         "web": "join"
       },
       {
@@ -116,7 +133,7 @@
         "rank": 300
       },
       {
-        "intent": ["web", "browser"],
+        "intent": ["web", "browser", "search_web"],
         "unless_planned": ["*"],
         "strip": [
           "^(?:(?:hey|hi|ok(?:ay)?)\\s+(?:elvin|ace)[\\s,!.]+)?(?:please\\s+)?(?:(?:can|could|would)\\s+you\\s+(?:please\\s+)?)?(?:(?:search|look\\s+up|google|check|find\\s+out)(?:\\s+the\\s+(?:web|internet))?(?:\\s+for)?|tell\\s+me)\\s+",

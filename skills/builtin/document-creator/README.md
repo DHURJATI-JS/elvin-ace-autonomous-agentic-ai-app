@@ -53,7 +53,7 @@ attached it or confirmed it in the preview dialog, and it is saved as a new vers
 
 ## Version
 
-Version **1.1.1** · built-in skill, file `document-creator.md` · needs Elvin Ace 1.0.0 or newer
+Version **1.1.2** · built-in skill, file `document-creator.md` · needs Elvin Ace 1.0.0 or newer
 
 ## Routing
 
@@ -61,3 +61,5 @@ Which requests this skill handles is written in the skill file itself, under `ro
 
 - `document`: writing documents: reports, letters, essays and CVs (“write a report about solar energy”). Tools: `office.create_document`, `office.edit`, `office.export`, `image.generate`
 - `slides`: making presentations (“make a slide deck about penguins”). Tools: `office.create_slides`, `office.export`, `image.generate`
+
+Simple requests work without an AI model, through quick steps with `office.create_document`.
