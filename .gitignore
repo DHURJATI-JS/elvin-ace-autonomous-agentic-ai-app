@@ -90,3 +90,6 @@ PROMPT.md
 # they are not part of the source. Reviewed ones ship as training data (training/skills/, see training/README.md).
 /skills/custom/*
 !/skills/custom/.gitkeep
+
+# Android platform-tools (adb) next to the device agent: binaries are downloaded, never committed
+agent/platform-tools/

@@ -44,6 +44,15 @@ the job: a second skill of the same kind is refused.
 Which requests a skill handles, the tools it offers, quick steps and what it cannot do go into the skill file (`routing`),
 never into `app/services/planner.py`: `tests/test_skill_routing.py` fails when a skill's words turn up there.
 
+## Versions
+
+Elvin Ace is published on GitHub, so versions count. Every release raises the app version by one step in
+`pyproject.toml` and `app/__init__.py` (minor +1 for features, patch +1 for fixes only) and gets an entry in
+`CHANGELOG.md`. A changed skill raises its own `version`; when it uses something listed in `FEATURES_SINCE`
+(`app/skills/schema.py`), its `compatibility.min_app_version` is at least that version, and a new tool or routing key
+gets its line there. Never remove anything from the skill format: skills made for older versions must keep importing.
+Every built-in skill has a folder of its own in `skills/standalone/<name>/`, written by the lock script; never edit it.
+
 ## Before you finish
 
 Lint the files you changed and run the tests of every area you touched, plus `tests/test_security_gates.py` when you

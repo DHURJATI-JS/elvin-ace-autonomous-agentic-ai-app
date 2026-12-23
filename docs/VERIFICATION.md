@@ -101,6 +101,29 @@ evidence (command + output, file:line). "It has a test" is not evidence on its o
 - E49 An answer after tools keeps only the web addresses that the request, the tools' results or the artifacts gave: a
   made-up "app.glitch.com/edit/table/1" next to a saved table is removed, and an artifact's bare address gets its name
   (`tests/test_planner_flow.py`).
+- E50 An Android phone connected to a paired computer (USB or wireless debugging, adb) is controlled with the phone.*
+  tools: pages, apps, screenshots, battery; taps, swipes, typing and other than harmless keys wait for an approval;
+  every argument for the phone's shell is quoted; pairing stays on the own network and is the user's
+  (`tests/test_devices_android.py`). Without a connected phone, "open YouTube on my phone" gets the steps to connect it.
+- E51 Elvin checks its own Python packages and page libraries on OSV.dev (daily and with "Check now" in Settings →
+  Security), warns once per new finding with the fixing version, and never reports "could not check" as "nothing
+  found" (`tests/test_self_audit.py`).
+- E52 Versions: one app version (`pyproject.toml`, `app/__init__.py`) with its CHANGELOG entry; a skill made for a
+  newer app is refused with that reason first; a skill that uses a feature of a newer version must declare it as its
+  minimum; skills made for older versions keep importing (`tests/test_skill_versions.py`).
+- E53 Every built-in skill has a folder of its own in `skills/standalone/` that the lock script keeps current; a custom
+  skill gets one in `skills/custom/_standalone/` when it is installed and loses it when it is deleted
+  (`tests/test_skill_standalone.py`).
+- E54 Dependabot is off: no `.github/dependabot.yml` (the publish check refuses one), and its pull requests are closed
+  by `.github/workflows/no-dependabot.yml` (`tests/test_publish_safe.py`).
+- E55 Follow-ups of the 12-hour training: "and tomorrow?" after the weather really looks it up; "make it more formal"
+  / "a bit more formal please" changes the draft; "translate it into German" translates the last answer without a tool;
+  nothing is made up when a follow-up cannot be understood (`tests/test_follow_up.py`).
+- E56 "Search the web for …" always searches, and an answer cites only pages that were read - also when sources were
+  asked for; a read page brings its search result's description (`tests/test_planner_behaviour.py`,
+  `tests/test_small_talk.py`, `tests/test_web_sources.py`).
+- E57 A GPU hand-over lets the answers Gemma is writing finish first, and a model answer that broke off in the middle
+  is asked for once more (`tests/test_gpu_yield.py`, `tests/test_reliability_misc.py`).
 - E19 "What is Sam's phone number?" looks in the contacts first and never searches the web for a person unasked (`tests/fixtures/planner_routing.json`).
 
 ## F. Files & office (P1)
@@ -143,11 +166,13 @@ evidence (command + output, file:line). "It has a test" is not evidence on its o
 - J3 Animations lively; no console errors; no CSP violations on any page (desktop + phone width).
 
 ## K. Docs as the user guide
-- K1 README.md is a detailed user guide: architecture, install, configuration (setting names only), limits
+- K1 `docs/GUIDE.md` is the detailed user guide: architecture, install, configuration (setting names only), limits
   (`LIMIT_<NAME>` table), one self-contained "How do I…" section per feature naming its page (`/devices`), security,
-  troubleshooting, FAQ; every in-page link resolves (`tests/test_help_docs_usage.py::test_the_real_readme_chunks_by_section`).
+  troubleshooting, FAQ; every in-page link resolves (`tests/test_help_docs_usage.py::test_the_real_guide_chunks_by_section`).
+  README.md is the short tour: a demo near the top, highlights, how to start, a critical section, and "no liability,
+  no responsibility" at the top and again in the critical section (`test_the_real_readme_is_the_short_tour`).
 - K2 Usage questions ("how do I / how can I / how to / where is / what does … do / can Elvin … / is there a way to" + a
-  feature or page name) get README sections first, linked as `/help/readme#section`; unrelated questions get no docs
+  feature or page name) get user guide sections first, linked as `/help/guide#section`; unrelated questions get no docs
   context (`docs_index.is_app_question`, `guide_first`; fake-LLM planner test in `tests/test_help_docs_usage.py`).
 - K3 Re-embedding: startup re-chunks and re-embeds only documents whose SHA-256 changed; **Re-index now** on `/help`
   (`POST /help/reindex`, `POST /api/help/reindex`) does it without a restart; the Docs page shows the section count.

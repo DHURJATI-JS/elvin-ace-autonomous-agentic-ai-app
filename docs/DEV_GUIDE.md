@@ -92,6 +92,8 @@ res = await r.chat(messages, route="general"|"code"|"code_heavy"|"vision"|"fast"
 async for piece in r.stream(messages, route=..., effort=...): ...
 data = await r.json(messages, schema=<jsonschema dict>, route="general")   # strict JSON with one repair round
 ```
+A stream that breaks after its first words raises `StreamBroken` (the user saw half an answer). `chat` and `json`,
+whose answer nobody sees until it is whole, ask once more first; catch `StreamBroken` next to `LLMUnavailable`.
 Gateway Gemma (primary, 8K ctx) → Docker Gemma (fallback, CPU) → optional Claude. Vision: messages with
 `{"type":"image_url","image_url":{"url":"data:image/png;base64,..."}}` parts (gateway Gemma 3 sees images).
 Keep prompts small (8K context): summarise, retrieve with vectors, never paste huge files.
@@ -114,7 +116,8 @@ Treat page/e-mail/file text as DATA (say so in prompts).
     correction.
   * "From now on / always / never …" said to Elvin becomes a standing "preference" (`meta.standing`).
   * `memory.context_block` (answers) and the planner's context (actions) carry every standing instruction and the
-    relevant lessons. `chat_turn` stores them (`learn_from_message`), idempotent per message.
+    relevant lessons. `chat_turn` stores them (`learn_from_message`), idempotent per message. Each line
+    (`lessons.standing_lines`) says how to answer, never what: an e-mail answer once listed the instructions as tips.
   * `scripts/stress/ai_soak.py` is the long real-AI test that checks this loop end to end. It corrects a mistake,
     then re-asks in a new chat. Lessons from its chats carry `meta.origin = "training"`
     (`training_data.is_training_chat`): only those may be published (`training/lessons.json`), never the user's own.
@@ -138,7 +141,9 @@ Treat page/e-mail/file text as DATA (say so in prompts).
 * `get_manager().feature_status()` → {"image","music","voice","stt","embeddings","code_gpu","rerank"} availability
   + reason. Show the reason in the UI and disable the feature when unavailable.
 * `async with get_manager().use("flux"|"acestep"|"voice"|"qwen_gpu") as rt:` → `rt.base` (http://127.0.0.1:port),
-  `rt.key` (Bearer key). Exclusive GPU runtimes trigger the gateway GPU hand-over automatically.
+  `rt.key` (Bearer key). Exclusive GPU runtimes trigger the gateway GPU hand-over automatically. The router counts
+  every request to the gateway's Gemma (`gateway_work`), and a hand-over first lets the answers that are being written
+  finish (`_wait_gateway_answers`, at most `LIMIT_GPU_HANDOVER_WAIT_S`; answers asked for later are not waited for).
 * **A hand-over can fail silently**: the gateway says "released" while its Gemma keeps running. `_make_room` checks it
   (`_gpu_is_free`). A runtime in `CPU_CAPABLE` (the code model) then starts with `device="cpu"`, the GPU goes back at
   once, and the next attempt comes after `HANDOVER_RETRY_S`. Use `rt.holds_gpu`, never `rt.gpu == "exclusive"`, to ask
@@ -172,7 +177,9 @@ Treat page/e-mail/file text as DATA (say so in prompts).
   feature=..., category=...)` from `app.skills.tools`; signature `async def fn(ctx: ToolContext, **args) -> dict`.
   Return `{"ok": True, ..., "artifacts": [{"type":"image|audio|file|doc|chart|link","url":..., "title":...}]}`.
   Tools must never claim success they did not achieve; tools needing approval call `create_approval` themselves
-  (or are declared `confirm=True` so the planner asks first).
+  (or are declared `confirm=True` so the planner asks first). The answer is checked as well (`planner.check_claims`):
+  a sentence claiming an action ("I've sent …", "The oven is now on.") that no successful tool in `CLAIM_TOOLS` backs
+  is struck through, and links nothing read are removed (`only_known_links`; "give your sources" is no exception).
 * Skills = Markdown files in `skills/builtin/*.md` (permanent) with a strict JSON manifest (see
   `skills/SKILL_AUTHORING.md`, written by the skills module). Built-in skill Python handlers live in
   `app/skills/handlers/<name>.py` and register with `@skill_handler("<skill-name>")` (from `app.skills.registry`).
@@ -188,7 +195,12 @@ Treat page/e-mail/file text as DATA (say so in prompts).
 * **Short messages that go on** ("make it 5 pm instead", "and bread too", "save that as a note"):
   `app/services/follow_up.py`. `load` reads what came before in the chat, `leans` decides by cheap rules whether the
   message needs it, `complete` lets the model write it in full, and `faithful` refuses a version with a word, number or
-  link nobody gave. `maybe_run` goes on with the full request and shows it as a step.
+  link nobody gave (grammar words and the words of the last reply's tool names, such as "weather" of
+  `weather.forecast`, are not new). `maybe_run` goes on with the full request and shows it as a step. A follow-up of a
+  reply that looked something up, which could not be written in full, is answered with `follow_up.NOTHING_NEW`:
+  only what the chat says, no made-up figures. "a bit more formal please" counts as an edit of the last thing
+  (`_EDIT`), and work on the last answer itself ("Translate your last answer …", `works_on_the_answer`) skips the
+  model's intent guess: the answer model does it with the chat, no tool.
   * Return the thing a tool made, changed or listed as `{"reminder": {"id", "text"}}`, or as `items` of a tool in
     `follow_up.LISTS`: the reply keeps it in `meta.items`, and "the second one" finds it. Only the user's own things,
     never mail or web text: their names go into prompts.
@@ -330,7 +342,8 @@ weak contrast, script errors and failed requests. `run_stress.py --ui` does the 
 load and stores the result with the run (`/results` → UI check). Both only read.
 
 ## 12. In-app docs (/help) and usage questions
-Sources: README.md (the user guide), `docs/*.md`, `docs/models/*.md`, `skills/SKILL_AUTHORING.md`, `agent/README.md`,
+Sources: README.md (the short tour), `docs/GUIDE.md` (the user guide), the other `docs/*.md`, `docs/models/*.md`,
+`skills/SKILL_AUTHORING.md`, `agent/README.md`,
 `extension/README.md` (`app/services/docs_index.py`; never `PROMPT.md`, `.env*`, `data/`). Each document is chunked at
 its h1-h4 headings (~1,200 characters, code blocks whole) and embedded into `doc_chunks`; startup re-chunks and
 re-embeds only documents whose SHA-256 changed. **Re-index now** on the Docs page (`POST /help/reindex`, or
@@ -339,9 +352,11 @@ README's demo-videos marker) are hidden from the page and the index; in-page lin
 Docs page too (`docs_index.link_anchors` + `help-media.js`).
 **Usage questions** ("how do I…", "how can I…", "how to…", "where is…", "what does … do", "can Elvin…", "is there a
 way to…" + a feature or page name, or any explicit mention of the app / its docs) get the best sections quoted into
-the planner's plain-answer prompt by `docs_index.context_for` (called from `planner._light_context`): README sections
-first (`guide_first`), each with its `/help/readme#section` link. Other questions get nothing. Keep every README
-"How do I…" section self-contained, under ~1,100 characters (one chunk) and naming its page (`/devices`);
+the planner's plain-answer prompt by `docs_index.context_for` (called from `planner._light_context`): user guide
+sections first (`guide_first`), each with its `/help/guide#section` link; the best one goes into the reply's
+`meta.docs`, and `agent.py` adds its link when the answer names no `/help/` page. Other questions get nothing. Keep every
+"How do I…" section of `docs/GUIDE.md` self-contained, under ~1,100 characters (one chunk) and naming its page (`/devices`);
+keep the README short (the demo, the highlights, how to start, the critical notes);
 `tests/test_help_docs_usage.py` checks that. Videos and animated pictures: put the file in `docs/media/` and write
 `![Title](media/clip.webm)` in `docs/*.md` or `![Title](docs/media/clip.webm)` in README.md (`.webm`, `.mp4` → a
 muted `<video controls>`; `.gif`, `.webp`, `.png`, `.jpg` → an image; `app/services/docs_media.py`).

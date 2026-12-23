@@ -1,0 +1,24 @@
+# Dependabot is switched off for this project on purpose: there is no dependabot.yml, and Elvin Ace checks its own
+# packages for known vulnerabilities itself (Settings -> Security). Should Dependabot security updates still be on in
+# the repository settings, its pull requests are closed at once. To stop Dependabot completely, turn off
+# "Dependabot alerts" and "Dependabot security updates" under Settings -> Code security on GitHub.
+name: No Dependabot
+
+on:
+  pull_request:
+    types: [opened, reopened]
+
+# Workflows started by Dependabot get a read-only token; closing its pull request needs this one permission.
+permissions:
+  pull-requests: write
+
+jobs:
+  close:
+    if: github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Close the Dependabot pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr close "$PR_URL" --delete-branch --comment "Dependabot is switched off for this project (see .github/workflows/no-dependabot.yml)."

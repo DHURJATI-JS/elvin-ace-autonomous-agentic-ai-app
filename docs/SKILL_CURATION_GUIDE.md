@@ -438,7 +438,9 @@ becomes its next version. A built-in skill can never be replaced; to change one,
 2. Update `skills/builtin/<name>/README.md`. For a new skill, write it from the template above.
 3. Lock it: `.venv\Scripts\python.exe scripts\lock_builtin_skills.py`. It runs every check, refuses a skill without a
    valid README, writes the version number and the `Routing` section of the README, and the new SHA-256 to
-   `app/skills/builtin.lock.json`. Until then the app does not recognise the skill's requests.
+   `app/skills/builtin.lock.json`. Until then the app does not recognise the skill's requests. It also writes the
+   skill's folder of its own, `skills/standalone/<name>/` (see [Publish a skill on its own](#publish-a-skill-on-its-own)):
+   never edit that copy by hand.
 4. If you changed `routing`, run `tests/test_skill_routing.py`: it compares what the app decides for hundreds of requests
    with the recorded decisions. After an intended change, record them again as described at the top of
    `tests/routing_snapshot.py`.
@@ -477,8 +479,14 @@ SHA-256 and the skill loaded. To change a custom skill, upload it again with a h
 
 ## Publish a skill on its own
 
-Any skill can leave the app as a folder that works by itself, for example as its own GitHub repository. Use **Export…**
-on the Skills page (a zip) or the script:
+Every skill already has its folder that works by itself, for example as its own GitHub repository:
+
+- a **built-in** skill in `skills/standalone/<name>/`, written by `scripts/lock_builtin_skills.py` whenever the skill
+  changes (`--check` fails when one is out of date), with an index in `skills/standalone/README.md`;
+- a **custom** skill in `skills/custom/_standalone/<name>/`, written when it is installed or updated and removed with
+  it. Like everything in `skills/custom/`, it stays out of this project's repository: publish it on its own.
+
+To write one somewhere else, use **Export…** on the Skills page (a zip) or the script:
 
 ```text
 .venv\Scripts\python.exe scripts\export_skill.py morning-news-digest --out C:\exports
@@ -513,6 +521,24 @@ A **built-in** skill is exported as its declarative copy: without the Python han
 before every step that can be risky. It is meant for apps that do not have the skill; an app that has it refuses the copy.
 
 After changing an exported skill, raise its version and export it again, so `skill.json` matches.
+
+## Versions
+
+Elvin Ace is published, so versions count:
+
+- **The app** goes up one step with every release (`pyproject.toml`, `app/__init__.py`, an entry in `CHANGELOG.md`):
+  the minor number for new features (1.1.0 → 1.2.0), the patch number for fixes only (1.1.0 → 1.1.1).
+- **A skill** goes up one step with every change of its file (`version`): the patch number for wording and fixes, the
+  minor number for new abilities. An app refuses to install the same version twice.
+- **`compatibility.min_app_version`** is the oldest Elvin Ace that has everything the skill uses. What a version added
+  (a tool, a `routing` key) is listed in `FEATURES_SINCE` in `app/skills/schema.py`: a skill that uses one with a lower
+  minimum is refused with the version it needs, so the number is always right.
+- **Importing:** nothing is ever removed from the skill format, so a skill made for an older Elvin Ace always imports
+  into a newer one. A skill made for a newer Elvin Ace is refused with "made for Elvin Ace X or newer" before any other
+  check, instead of errors about parts this version does not know.
+- **Standalone copies** of built-in skills have no `routing`, so they need only what their own steps use: their
+  `skill.json` and README name that version (often 1.0.0, so older versions take them too). The lock script keeps the
+  "needs Elvin Ace X or newer" line of every README in step with `compatibility.min_app_version`.
 
 ## Checklist
 

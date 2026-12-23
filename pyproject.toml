@@ -3,7 +3,7 @@
 # and by CI, .github/workflows/ci.yml).
 [project]
 name = "elvin-ace"
-version = "1.0.0"
+version = "1.1.0"
 description = "Elvin Ace: a local-first agentic AI workspace (FastAPI, Jinja2, Socket.IO, PostgreSQL/pgvector, Redis, ClamAV, local Gemma/Qwen/FLUX/ACE-Step models)."
 readme = "README.md"
 # Developed and tested on Python 3.13 (CI: .github/workflows/ci.yml).
