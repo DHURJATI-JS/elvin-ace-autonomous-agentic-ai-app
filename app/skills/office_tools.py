@@ -91,8 +91,9 @@ async def _create(ctx: ToolContext, kind: str, payload: dict[str, Any]) -> dict[
       }, ["title", "brief"]))
 async def office_create_document(ctx: ToolContext, title: str, brief: str, theme: str | None = None,
                                  images: bool = False) -> dict[str, Any]:
-    return await _create(ctx, "doc", {"title": title[:200], "brief": brief[:4000], "theme": theme,
-                                      "images": bool(images)})
+    title = " ".join(title.split()).strip(" .,:;")[:200] or "Document"
+    title = title[:1].upper() + title[1:]  # "caring for ferns" taken from the request reads as a title
+    return await _create(ctx, "doc", {"title": title, "brief": brief[:4000], "theme": theme, "images": bool(images)})
 
 
 @tool("office.create_sheet", "Build a spreadsheet in spreadsheets/ with formulas (SUM, AVERAGE, IF, ROUND, VLOOKUP, "

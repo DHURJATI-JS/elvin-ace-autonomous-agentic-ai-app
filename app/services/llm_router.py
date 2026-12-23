@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import itertools
 import json
 import logging
 import time
@@ -30,6 +31,8 @@ from app.models.system import AiUsage
 from app.services.bg import spawn
 
 logger = logging.getLogger(__name__)
+#: numbers for the requests to the gateway's Gemma that a GPU hand-over waits for (:meth:`LLMRouter._at_work`)
+_GATEWAY_WORK = itertools.count(1)
 
 EFFORT_TOKENS = {"low": 700, "medium": 1400, "high": 2400, "max": 3600}
 EFFORT_TEMPERATURE = {"low": 0.4, "medium": 0.6, "high": 0.7, "max": 0.7}
@@ -439,12 +442,22 @@ class LLMRouter:
     def _at_work(self, p: Provider) -> Iterator[None]:
         """A request to a model this app runs itself counts as work in progress until its answer is complete, so nothing
         takes the GPU away from it. Found live (2026-12-20): a chat message stopped Qwen one second after it had loaded,
-        in the middle of the coding agent's first answer, and the model was loaded all over again."""
+        in the middle of the coding agent's first answer, and the model was loaded all over again. A request to the
+        gateway's Gemma is counted too: a GPU hand-over lets it finish (model_manager._wait_gateway_answers)."""
         from app.services.model_manager import get_manager
 
-        rt = get_manager().runtimes.get(p.managed) if p.managed else None
+        mgr = get_manager()
+        rt = mgr.runtimes.get(p.managed) if p.managed else None
         if rt is None:
-            yield
+            if p.name != "gateway":
+                yield
+                return
+            token = next(_GATEWAY_WORK)
+            mgr.gateway_work.add(token)
+            try:
+                yield
+            finally:
+                mgr.gateway_work.discard(token)
             return
         rt.inflight += 1
         try:
@@ -592,6 +605,8 @@ class LLMRouter:
     async def chat(self, messages: Sequence[dict[str, Any]], *, route: str = "general", effort: str = "medium",
                    max_tokens: int | None = None, temperature: float | None = None, json_mode: bool = False,
                    log: Callable[[str], Any] | None = None) -> LLMResult:
+        """The whole answer at once. A stream that broke in the middle is asked for once more: nobody saw its first
+        half (the gateway closed the connection mid-answer and the trip planner crashed; training, 2026-12-22)."""
         info: dict[str, Any] = {}
 
         def remember(res: LLMResult) -> None:
@@ -599,9 +614,18 @@ class LLMRouter:
 
         started = time.monotonic()
         parts: list[str] = []
-        async for piece in self.stream(messages, route=route, effort=effort, max_tokens=max_tokens,
-                                       temperature=temperature, json_mode=json_mode, on_provider=remember, log=log):
-            parts.append(piece)
+        for again in (False, True):
+            parts.clear()
+            try:
+                async for piece in self.stream(messages, route=route, effort=effort, max_tokens=max_tokens,
+                                               temperature=temperature, json_mode=json_mode, on_provider=remember,
+                                               log=log):
+                    parts.append(piece)
+                break
+            except StreamBroken as exc:
+                if again:
+                    raise
+                logger.warning("%s - asking once more", exc)
         res: LLMResult = info.get("res") or LLMResult("", "?", "?", 0)
         res.text = "".join(parts)
         res.latency_ms = int((time.monotonic() - started) * 1000)

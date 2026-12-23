@@ -26,7 +26,7 @@ import json
 import textwrap
 import zipfile
 from dataclasses import dataclass, field
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 import regex
@@ -170,7 +170,11 @@ def build(data: bytes, readme_text: str) -> Package:
         origin = {"builtin": True, "sha256": integrity.sha256(data)}
         sections.append(_about_copy(manifest))
         manifest = standalone(manifest)
+        # the copy has no routing: it needs only what its own steps use, so an older Elvin Ace takes it too
+        needed = S.needed_version(manifest)
+        manifest["compatibility"]["min_app_version"] = needed[0] if needed else S.FIRST_RELEASE
         data = S.render_skill_markdown(manifest, body).encode("utf-8")
+        readme_text = readme.sync_needs(readme_text, manifest["compatibility"]["min_app_version"])
     document = readme_text.rstrip()
     unnamed = [t for t in manifest["safety"]["confirm_actions"]
                if f"`{t}`" not in readme.section(document, "What needs approval")]
@@ -205,6 +209,38 @@ def build(data: bytes, readme_text: str) -> Package:
         files["LICENSE"] = licence.read_bytes().replace(b"\r\n", b"\n")
     notes = [] if builtin else privacy_notes(data.decode("utf-8"), document)
     return Package(name, manifest["version"], manifest["title"], files, notes)
+
+
+#: Every skill has a folder of its own, ready to publish (the user, 2026-12-22): the built-in ones in skills/standalone
+#: (scripts/lock_builtin_skills.py writes them), a custom one in skills/custom/_standalone (written when it is
+#: installed). The app never loads a skill from a sub-folder, and no skill name starts with "_".
+CUSTOM_STANDALONE = "_standalone"
+PACKAGE_FILES = frozenset({readme.README_NAME, MANIFEST_NAME, ".gitattributes", "LICENSE"})
+
+
+def write_folder(pkg: Package, folder: Path) -> bool:
+    """The package's files in ``folder``; a package file it no longer has (a LICENSE) goes, anything else there stays
+    (a .git folder, a CHANGELOG). True when a file changed."""
+    folder.mkdir(parents=True, exist_ok=True)
+    changed = False
+    for filename, data in pkg.files.items():
+        target = folder / filename
+        if not target.is_file() or target.read_bytes() != data:
+            target.write_bytes(data)
+            changed = True
+    for stale in PACKAGE_FILES - set(pkg.files):
+        if (folder / stale).is_file():
+            (folder / stale).unlink()
+            changed = True
+    return changed
+
+
+def folder_matches(pkg: Package, folder: Path) -> bool:
+    """Does ``folder`` hold exactly this package's files?"""
+    if not folder.is_dir():
+        return False
+    held = {p.name for p in folder.iterdir() if p.is_file() and (p.name in PACKAGE_FILES or p.suffix == ".md")}
+    return held == set(pkg.files) and all((folder / n).read_bytes() == d for n, d in pkg.files.items())
 
 
 # --------------------------------------------------------------------------- import

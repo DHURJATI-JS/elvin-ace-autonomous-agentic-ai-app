@@ -248,6 +248,19 @@ def clean_device_name(name: str | None) -> str:
 # =============================================================================== actions (server allow-list)
 _BUTTON = {"enum": ["left", "right", "middle"]}
 _STR = {"type": "string"}
+#: Android (agent 1.6+): a phone as adb names it, a point on its screen, its wireless-debugging address:port
+_SERIAL = {"type": "string", "pattern": r"^[A-Za-z0-9._:-]{1,64}$"}
+_PHONE_XY = {"type": "integer", "minimum": 0, "maximum": 10000}
+_PHONE_HOST = {"type": "string", "pattern": r"^(?:\d{1,3}\.){3}\d{1,3}:\d{2,5}$"}
+#: The keys a phone may be sent (agent ANDROID_KEYS); the AI presses the harmless ones without an approval
+ANDROID_KEYS = ("home", "back", "recents", "volume_up", "volume_down", "mute", "wake", "sleep", "play_pause", "next",
+                "previous", "enter", "delete", "tab", "escape", "search", "menu", "power", "camera")
+ANDROID_SAFE_KEYS = frozenset({"home", "back", "recents", "volume_up", "volume_down", "mute", "wake", "play_pause",
+                               "next", "previous"})
+ANDROID_ACTIONS = ("android_devices", "android_open_url", "android_launch_app", "android_screenshot", "android_info",
+                   "android_tap", "android_swipe", "android_type", "android_key", "android_pair", "android_connect")
+#: A phone the heartbeat of its computer has not listed for this long is no longer counted as connected
+PHONE_FRESH_S = 120
 #: Named regions of a window or the screen (agent/elvin_agent.py REGIONS) - or a box [x0, y0, x1, y1] of fractions.
 REGION_NAMES = ("full", "top", "bottom", "left", "right", "top-left", "top-right", "bottom-left", "bottom-right",
                 "center")
@@ -394,6 +407,27 @@ ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
     # (passive file types only: never programs, scripts, shortcuts or macro files - the agent checks)
     ActionSpec("open_document", "Open a document by name", _obj({
         "name": {**_STR, "minLength": 1, "maxLength": 160}}, ("name",)), 45),
+    # Android phones connected to the agent's computer (agent 1.6+, adb): ``serial`` names one, else the only one
+    ActionSpec("android_devices", "List the Android phones", _obj({}), 20),
+    ActionSpec("android_open_url", "Open a web page on a phone", _obj({
+        "serial": _SERIAL, "url": {**_STR, "minLength": 4, "maxLength": 2048}}, ("url",)), 30),
+    ActionSpec("android_launch_app", "Open an app on a phone", _obj({
+        "serial": _SERIAL, "app": {**_STR, "minLength": 1, "maxLength": 80}}, ("app",)), 40),
+    ActionSpec("android_screenshot", "Take a screenshot of a phone", _obj({
+        "serial": _SERIAL, "max_width": {"type": "integer", "minimum": 320, "maximum": 1600}}), 40),
+    ActionSpec("android_info", "Read a phone's model, battery and screen", _obj({"serial": _SERIAL}), 30),
+    ActionSpec("android_tap", "Tap on a phone's screen", _obj({
+        "serial": _SERIAL, "x": _PHONE_XY, "y": _PHONE_XY}, ("x", "y")), 15),
+    ActionSpec("android_swipe", "Swipe on a phone's screen", _obj({
+        "serial": _SERIAL, "x1": _PHONE_XY, "y1": _PHONE_XY, "x2": _PHONE_XY, "y2": _PHONE_XY,
+        "ms": {"type": "integer", "minimum": 50, "maximum": 3000}}, ("x1", "y1", "x2", "y2")), 15),
+    ActionSpec("android_type", "Type on a phone", _obj({
+        "serial": _SERIAL, "text": {**_STR, "minLength": 1, "maxLength": 500}}, ("text",)), 30),
+    ActionSpec("android_key", "Press a key on a phone", _obj({
+        "serial": _SERIAL, "key": {"enum": list(ANDROID_KEYS)}}, ("key",)), 15),
+    ActionSpec("android_pair", "Pair a phone for wireless debugging", _obj({
+        "host": _PHONE_HOST, "code": {**_STR, "pattern": r"^\d{6}$"}}, ("host", "code")), 40),
+    ActionSpec("android_connect", "Connect a phone over Wi-Fi", _obj({"host": _PHONE_HOST}, ("host",)), 30),
     ActionSpec("kill_process", "Stop a process", _obj({
         "pid": {"type": "integer", "minimum": 1, "maximum": 2**31 - 1}, "name": {**_STR, "minLength": 1,
                                                                                     "maxLength": 120}},
@@ -742,6 +776,15 @@ def needs_approval(action: str, args: dict[str, Any], requested_by: str = "user"
                     "first."), "high"
     if action == "launch_app" and ai:
         return _launch_approval(args["app"], args.get("args"))
+    if action in ("android_tap", "android_swipe") and ai:
+        return "The AI wants to tap or swipe on your phone's screen - confirm it first.", "medium"
+    if action == "android_type" and ai:
+        return f"The AI wants to type “{_clip(args['text'], 80)}” on your phone - confirm it first.", "medium"
+    if action == "android_key" and ai and args["key"] not in ANDROID_SAFE_KEYS:
+        return (f"Pressing {args['key'].replace('_', ' ')} on your phone may send, call or switch something - confirm "
+                "it first."), "high" if args["key"] in ("power", "camera") else "medium"
+    if action in ("android_pair", "android_connect") and ai:
+        return "Pairing or connecting a phone is up to you - confirm it first.", "high"
     if action == "click_xy" and ai:
         return "The AI wants to click at raw screen coordinates - confirm it first.", "medium"
     return None
@@ -822,6 +865,7 @@ def device_dict(device: Device) -> dict[str, Any]:
         "created_at": _iso(device.created_at), "this_pc": is_this_pc(device),
         "info": {k: info.get(k) for k in ("version", "python", "platform", "screen", "policy", "stats", "addresses")
                  if k in info},
+        "phones": phones_of(device),
     }
 
 
@@ -1028,6 +1072,34 @@ def _clean_addresses(values: list[Any]) -> list[str]:
         if not (addr.is_loopback or addr.is_unspecified or addr.is_multicast) and ip not in out:
             out.append(ip)
     return out[:16]
+
+
+def _clean_phones(phones: Any) -> list[dict[str, str]] | None:
+    """The Android phones an agent's heartbeat lists (agent 1.6+), size-capped; None when it lists none at all."""
+    if not isinstance(phones, list):
+        return None
+    out = []
+    for p in phones[:8]:
+        if not isinstance(p, dict) or not re.fullmatch(r"[A-Za-z0-9._:-]{1,64}", str(p.get("serial") or "")):
+            continue
+        out.append({"serial": str(p["serial"]), "model": _clip(str(p.get("model") or "Android phone"), 60),
+                    "state": str(p.get("state") or "")[:20] if p.get("state") in ("device", "unauthorized", "offline")
+                    else "unknown", "transport": "wifi" if p.get("transport") == "wifi" else "usb"})
+    return out
+
+
+def phones_of(device: Device) -> list[dict[str, str]]:
+    """The phones connected to this computer right now (its last heartbeat, if it is recent and the agent online)."""
+    android = (device.info or {}).get("android") or {}
+    if not device_online(device) or time.time() - float(android.get("t") or 0) > PHONE_FRESH_S:
+        return []
+    return list(android.get("phones") or [])
+
+
+async def connected_phones(db: AsyncSession) -> list[dict[str, Any]]:
+    """Every Android phone that is connected to an online paired computer: its computer, serial, model and state."""
+    rows = (await db.execute(select(Device).where(Device.kind == "agent"))).scalars().all()
+    return [{**p, "device_id": d.id, "computer": d.name} for d in rows for p in phones_of(d)]
 
 
 def _clean_stats(stats: Any) -> dict[str, Any]:
@@ -1518,6 +1590,9 @@ async def agent_heartbeat(sid: str, stats: Any) -> dict[str, Any]:
             return None
         info = dict(row.info or {})
         info["stats"] = _clean_stats(stats)
+        phones = _clean_phones((stats or {}).get("android") if isinstance(stats, dict) else None)
+        if phones is not None:
+            info["android"] = {"phones": phones, "t": int(time.time())}
         row.info = info
         row.last_seen_at = _now()
         if not row.online:
@@ -1641,6 +1716,10 @@ def ensure_ready(device: Device, action: str) -> None:
         if action == "open_document":
             raise DeviceError(409, f"{device.name} cannot open documents by name: update the Elvin agent on it to "
                                    "version 1.5 or newer, or allow open_document in its policy.json.")
+        if action in ANDROID_ACTIONS:
+            raise DeviceError(409, f"{device.name} cannot reach an Android phone: install Android platform-tools "
+                                   "(adb) on it and update the Elvin agent to version 1.6 or newer (agent/README.md, "
+                                   "\"Android phones\").")
         if action in ELEMENT_ACTIONS:
             raise DeviceError(409, f"{device.name} cannot run {action}: update the Elvin agent on it to version 1.3 "
                                    "or newer (UI Automation + stronger OCR), or allow it in its policy.json.")

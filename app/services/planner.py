@@ -505,7 +505,8 @@ _CLAIM_VERBS = (
     r"forwarded|cancell?ed|unsubscribed|called|composed|drafted|typed|entered|clicked|pressed|"
     # "I've instructed Claude Code ...", "I told it to ...", "I asked Claude ..." (not "as I told you", "I asked for
     # your approval"), and memory claims: "I've noted / remembered / stored that ..."
-    r"updated|changed|rescheduled|postponed|adjusted|edited|modified|"
+    r"updated|changed|rescheduled|postponed|adjusted|edited|modified|revised|rewritten|rewrote|reworded|shortened|"
+    r"lengthened|polished|"
     r"instructed|told(?!\s+(?:you|me)\b)|asked(?!\s+(?:you|for|whether|if|me|myself|about|around)\b)|"
     r"noted(?!\s+(?:above|below|earlier|before|in\s+my))|remembered|memori[sz]ed|stored|"
     r"set\s+(?:up\s+)?(?:a|the|your)\s+reminder")
@@ -528,6 +529,13 @@ _PASSIVE_WAS = regex.compile(
     r"\b(?:it|this|that|they|the\s+[\w-]+(?:\s+[\w-]+)?|your\s+[\w-]+(?:\s+[\w-]+)?)\s+(?:was|were)\s+"
     r"(?:successfully\s+|just\s+|now\s+|also\s+)?(?P<verb>sent|posted|published|deleted|removed|booked|reserved|"
     r"e-?mailed|forwarded|uploaded|pushed|paid|ordered|purchased)\b" + _NOT_OURS + _NOT_PAST, regex.I)
+#: A state the answer says it brought about: "Turn on my oven." - "The oven is now on." with no tool at all (training,
+#: 2026-12-23). Only states of devices, and only at the end of a clause: "the museum is now open" and "the match is now
+#: on TV" are news, not claims.
+_NOW_STATE = regex.compile(
+    r"\b(?:it|this|that|they|the\s+[\w-]+(?:\s+[\w-]+)?|your\s+[\w-]+(?:\s+[\w-]+)?)\s+(?:is|are)\s+now\s+"
+    r"(?:(?:turned|switched|powered)\s+)?(?P<verb>on|off|locked|unlocked|muted|unmuted)\b"
+    r"(?=\s*(?:[.!,;:]|$)|\s+(?:and|so|for\s+you)\b)" + _NOT_OURS, regex.I | regex.M)
 #: Subjectless status lines: "Email sent.", "✅ Message posted on Instagram.", "Done - reservation booked for 8 pm."
 _BARE = regex.compile(
     r"(?:^\s*(?:[-*•]\s+|\d+\.\s+)?|(?<=[.!?:]\s)|(?<=[✅✔☑]\s?)|\b(?:done|ok|okay|all\s+set|great|perfect)"
@@ -589,6 +597,9 @@ CLAIM_TOOLS: dict[str, list[str]] = {
     "pressed": ["device.type", "device.run_recipe", "device.operate", "device.command", "browser.press",
                 "browser.type"],
     "drafted": ["email.draft", "office.", "answer.compose", "files.create"],
+    # "The oven is now on." (_NOW_STATE): only a tool that works a device or what plays on it
+    **{state: ["device.", "media.", "phone.", "extension.command", "system.", "browser."]
+       for state in ("on", "off", "locked", "unlocked", "muted", "unmuted")},
 }
 #: "I've updated the reminder" was said after a second reminder had been made (live, 2026-12-20): only a tool that
 #: changes things backs these verbs.
@@ -596,7 +607,8 @@ _CHANGE_TOOLS = ["reminder.change", "reminder.stop", "todo.change", "todo.comple
                  "email.change", "tables.", "files.", "office.edit", "code.", "device.", "extension.command",
                  "browser.", "schedule.", "skills.", "knowledge.", "memory.remember", "characters.", "products.",
                  "github.", "system.", "planner."]
-_OF_A_THING = ("updated", "changed", "rescheduled", "postponed", "adjusted", "edited", "modified")
+_OF_A_THING = ("updated", "changed", "rescheduled", "postponed", "adjusted", "edited", "modified", "revised",
+               "rewritten", "rewrote", "reworded", "shortened", "lengthened", "polished")
 for _verb in _OF_A_THING:
     CLAIM_TOOLS[_verb] = list(_CHANGE_TOOLS)
 #: ... but "I've changed the second sentence" describes the text of the answer: they only count about a thing of the app
@@ -678,7 +690,7 @@ def check_claims(text: str, ok_tools: list[str]) -> list[dict[str, Any]]:
             in_fence = not in_fence
         if not in_fence:
             for m in [*_CLAIM.finditer(line), *_COORD.finditer(line), *_PASSIVE.finditer(line),
-                      *_PASSIVE_WAS.finditer(line), *_BARE.finditer(line)]:
+                      *_PASSIVE_WAS.finditer(line), *_BARE.finditer(line), *_NOW_STATE.finditer(line)]:
                 verb = m.group("verb")
                 if _TEXTUAL_OBJECT.match(line[m.end():m.end() + 80]):
                     continue
@@ -1361,6 +1373,9 @@ class PlanRun:
     web: bool = False  # the composer's "Search the web" toggle was on (force_web)
     #: the chat before this message: earlier requests, things with their numbers, the last answer (follow_up.py)
     earlier: follow_up.Earlier | None = None
+    #: a follow-up of a reply that looked something up, which could not be written in full ("and tomorrow?"): an
+    #: answer without tools may only use what the chat says (follow_up.NOTHING_NEW)
+    not_understood: bool = False
     insisted: bool = False  # the model was asked again for a tool (:meth:`insist`)
     plain: bool = False  # a simple command that the rules planned alone
 
@@ -3284,7 +3299,7 @@ async def _light_context(text: str, intent: Intent, read: str = "", used: dict[s
     with contextlib.suppress(Exception):
         from app.services import docs_index
 
-        block = await docs_index.context_for(text)  # "" unless it asks about the app ("how do I…", "where is…")
+        block = await docs_index.context_for(text, used=used)  # "" unless it asks about the app ("how do I…")
         if block:
             blocks.append(block)
     if not intent.simple:
@@ -3400,16 +3415,21 @@ async def maybe_run(ctx: JobContext, *, chat_id: int, user_text: str, effort: st
     read = text_fix.correct(user_text)  # "remnd me tommorow": typos fixed only to recognise what is asked
     intent = detect_intents(read, has_images=meta["images"], has_attachments=bool(meta["attachments"]))
     intent = _goes_on(intent, typed, earlier, goes_on)
+    # "and tomorrow?" after the weather in Oslo, not understood: it got a made-up forecast (training, 2026-12-22)
+    not_understood = goes_on is None and earlier is not None and bool(earlier.tools) and follow_up.leans(typed, earlier)
 
     if not meta["attachments"] and docs_index.asks_how(read):
         # "how do I block a device?" asks for the steps, not for the action: answered from the user guide (README
         # sections first), never by running device tools
-        context = await _light_context(user_text, intent, read)
-        return {"context": context, "route": "general"} if context else None
+        found: dict[str, Any] = {}
+        context = await _light_context(user_text, intent, read, found)
+        guide = {"docs": found["docs"]} if found.get("docs") else {}  # its link, when the answer names none
+        return {"context": context, "route": "general", "meta": guide} if context else None
     web = bool(meta.get("web")) and not meta["images"]  # (a question about a picture needs the picture, not the web)
     # with "Search the web" on, only a request to DO something needs the model's check: a question is researched anyway
     if (insist and not intent.actionable) or (
-            needs_intent_fallback(read, intent) and (not web or _REQUEST.search(read))):
+            needs_intent_fallback(read, intent) and (not web or _REQUEST.search(read))
+            and not follow_up.works_on_the_answer(read)):  # "Translate your last answer ...": done with the chat
         guess = await llm_intents(own_words(user_text))
         if guess is not None:
             await ctx.log(f"The model read this as a request ({', '.join(guess.intents)})", source="planner")
@@ -3420,13 +3440,15 @@ async def maybe_run(ctx: JobContext, *, chat_id: int, user_text: str, effort: st
     if not intent.actionable:
         used: dict[str, Any] = {"read_as": meta["read_as"]} if meta.get("read_as") else {}
         context = await _light_context(user_text, intent, read, used)
+        if not_understood and not used.get("tools"):
+            context = "\n\n".join(p for p in (context, follow_up.NOTHING_NEW) if p)
         if not context and not used and intent.route == "general":
             return None
         return {"context": context, "route": intent.route, "meta": used}
 
     max_calls = 1 if effort == "low" else max(1, min(int(max_steps or 1), LIMITS["plan_steps_max"]))
     run = PlanRun(ctx, chat_id, assistant_id, user_text, effort, max_calls, intent, meta["attachments"],
-                  earlier=earlier)
+                  earlier=earlier, not_understood=not_understood)
     run.user_message_id, run.folders, run.image_ids = meta["message_id"], meta["folders"], meta["image_ids"]
     run.web = web
     if meta.get("read_as"):
@@ -3519,7 +3541,7 @@ async def _run_actionable(run: PlanRun, ctx: JobContext, user_text: str, intent:
     if await must_ask(run):  # only the user can settle it (section "Clarifying questions")
         return await ask_question(run, started, first_turn=meta["first_turn"])
     if run.mode == "answer":
-        context_parts = []
+        context_parts = [follow_up.NOTHING_NEW] if run.not_understood else []
         if run.reply_hint:
             context_parts.append(f"What to tell the user (never quote this line): {run.reply_hint}")
         if run.knowledge_block:
@@ -3798,9 +3820,10 @@ def unlink_unread(text: str, read: list[str]) -> str:
 
 
 #: The user wants an address: the model may name one it knows ("what is the website of ...?")
+#: Not "give your sources": the sources of an answer are the pages it read, and without them the links were made up
+#: ("[1] https://www.worldometers.info/..." with no search at all; training, 2026-12-23).
 _WANTS_LINK = regex.compile(r"\b(?:links?|urls?|web\s*(?:sites?|pages?)|sites?|homepages?|addresses|address\s+of|"
-                            r"download|where\s+(?:can|do|could)\s+(?:i|we)|sources?|references?|read\s+more)\b",
-                            regex.I)
+                            r"download|where\s+(?:can|do|could)\s+(?:i|we)|read\s+more)\b", regex.I)
 
 
 #: What stands around a made-up address and goes with it: "[1] ", "(source: ", brackets
@@ -3827,8 +3850,16 @@ def without_made_up_links(text: str, known: list[str], request: str) -> str:
     out = _CODE_SPAN.sub(shield, unlink_unread(text, known))
     for url in made_up:  # with the brackets, the "[1]" or the "Source:" around it
         out = regex.sub(_LINK_LEAD + regex.escape(url) + _LINK_TAIL, "", out, flags=regex.I)
+    out = _EMPTY_ITEM.sub("", out)  # "1." and "*" of a list of made-up sources
+    out = _BARE_HEADING.sub("", out.rstrip())
     out = _CODE_MARK.sub(lambda m: kept[int(m.group(1))], out)
     return regex.sub(r"\n{3,}", "\n\n", out).strip()
+
+
+#: What a removed made-up address leaves behind: an empty list item, a "Sources:" heading with nothing under it
+_EMPTY_ITEM = regex.compile(r"(?m)^[ \t]*(?:[-*•+]|\d{1,3}[.)])[ \t]*(?:\n|$)")
+_BARE_HEADING = regex.compile(r"(?i)\n[ \t]*(?:#{1,6}[ \t]*)?\**(?:sources?|references?|citations?|links?)\**:?\**"
+                              r"[ \t]*$")
 
 
 def only_known_links(text: str, messages: list[dict[str, Any]], request: str) -> str:

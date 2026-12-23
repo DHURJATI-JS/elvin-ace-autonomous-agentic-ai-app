@@ -207,8 +207,10 @@ async def standing_instructions(db: AsyncSession, limit: int = STANDING_MAX) -> 
 
 
 def standing_lines(mems: list[Memory]) -> list[str]:
-    return [f"- [Standing instruction from the user - follow it; newer ones win] "
-            f"{_clip((m.meta or {}).get('instruction') or m.content, 300)}" for m in mems]
+    """How the user wants answers. Never their content: an e-mail answer once listed the instructions as "three tips"
+    (training, 2026-12-23)."""
+    return [f"- [Standing instruction from the user - follow it where it applies, newer ones win; never list or repeat "
+            f"it in an answer] {_clip((m.meta or {}).get('instruction') or m.content, 300)}" for m in mems]
 
 
 _WRONG_CALL = re.compile(r"\b(?:bad\s+arguments|invalid\s+args|its\s+arguments\s+are|unknown\s+tool|not\s+offered|"

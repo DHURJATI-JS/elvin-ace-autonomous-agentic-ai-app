@@ -304,6 +304,9 @@ class ModelManager:
             self.runtimes["embed"].external = True
         self.gpu_owner: str | None = None
         self.gpu_released = False
+        #: requests of this app to the gateway's Gemma that are not answered yet (llm_router._at_work): a hand-over
+        #: lets them finish first (:meth:`_wait_gateway_answers`)
+        self.gateway_work: set[int] = set()
         # True while SOMEONE ELSE (another app/agent) has the gateway's GPU handed over: we then keep our helper
         # models on the CPU too, so we never take VRAM they rely on.
         self.external_handover = False
@@ -808,6 +811,8 @@ class ModelManager:
         if can_do_without and failed and not self.gpu_released:
             self._use_processor(rt)
             return
+        if not self.gpu_released:
+            await self._wait_gateway_answers(rt.label)
         self.gpu_owner = rt.name
         if not self.gpu_released:
             await self._release_gpu(rt.name)
@@ -819,6 +824,18 @@ class ModelManager:
             self.gpu_owner = None
             await self._restore_gpu()
             self._use_processor(rt)
+
+    async def _wait_gateway_answers(self, by: str) -> None:
+        """The answers the gateway's Gemma is writing for this app right now are finished before it gives up the GPU:
+        the trip planner's plan broke off in the middle when Qwen took the GPU (training, 2026-12-22). Answers asked
+        for after this moment are not waited for, and ``LIMIT_GPU_HANDOVER_WAIT_S`` caps the wait."""
+        running = set(self.gateway_work)
+        if not running:
+            return
+        self._event(f"{by} waits until {len(running)} AI answer(s) in progress are finished")
+        deadline = time.monotonic() + max(0, int(LIMITS["gpu_handover_wait_s"]))
+        while running & self.gateway_work and time.monotonic() < deadline:  # noqa: ASYNC110 - a plain set
+            await asyncio.sleep(0.5)
 
     def _use_processor(self, rt: Runtime) -> None:
         import psutil

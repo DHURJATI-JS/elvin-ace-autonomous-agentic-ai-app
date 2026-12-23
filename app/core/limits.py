@@ -105,6 +105,13 @@ DEFAULTS: dict[str, int] = {
     "delete_items_per_request": 200,
     "delete_without_password": 10,
     "model_log_mb": 10,  # a model server's log (data/logs/<name>.log) starts anew beyond this; one older log is kept
+    # before the gateway's GPU goes to an image, music or GPU code model, the answers its Gemma is writing for Elvin at
+    # that moment are finished first, for at most this many seconds (app/services/model_manager.py)
+    "gpu_handover_wait_s": 240,
+    # Elvin checks its own packages for known vulnerabilities (app/services/self_audit.py, Settings → Security)
+    "self_audit_hours": 24,  # every this many hours; 0 = only when you press "Check now"
+    "self_audit_first_min": 10,  # the first check this many minutes after the start
+    "self_audit_timeout_s": 180,  # one whole check at most
     # resource governor (app/services/resource_governor.py): new AI jobs wait while the PC or GPU is overloaded, so
     # answers stay fast and accurate. A threshold of 0 turns that check off.
     "governor_enabled": 1,  # 0 = never hold AI jobs (the level is still shown in the top bar)

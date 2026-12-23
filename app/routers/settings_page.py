@@ -24,7 +24,7 @@ from app.core.templating import render
 from app.db.session import DbSession
 from app.decorators.auth import CurrentUser
 from app.models.system import ApiKey
-from app.services import api_keys, api_policy, reset
+from app.services import api_keys, api_policy, reset, self_audit
 from app.services import memory as memory_svc
 from app.services.device_profile import media_limits
 from app.services.model_manager import get_manager
@@ -156,6 +156,23 @@ async def api_prefs(body: PrefsPatch, user: CurrentUser, db: DbSession) -> dict[
 
 class Wellbeing(BaseModel):
     sensitivities: list[str] = Field(default_factory=list, max_length=MAX_SENSITIVITIES)
+
+
+@router.get("/api/settings/security")
+async def api_security(user: CurrentUser) -> dict[str, Any]:
+    """The last check of Elvin's own packages for known vulnerabilities (app/services/self_audit.py)."""
+    hours = LIMITS.get("self_audit_hours")
+    return {"result": await self_audit.latest(), "every_hours": hours,
+            "about": "Only package names and versions are sent to OSV.dev, the open vulnerability database."}
+
+
+@router.post("/api/settings/security/check")
+async def api_security_check(user: CurrentUser) -> dict[str, Any]:
+    """Check Elvin's own packages now (at most once a minute)."""
+    try:
+        return {"result": await self_audit.run(manual=True)}
+    except RuntimeError as exc:
+        raise HTTPException(429, str(exc)) from exc
 
 
 @router.get("/api/settings/wellbeing")

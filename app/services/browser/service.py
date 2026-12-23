@@ -884,10 +884,28 @@ LOGIN_JS = """() => {
 LOGIN_PATHS = ("/login", "/session", "/signin", "/sign_in", "/sign-in", "/sessions/two-factor", "/auth")
 
 
+#: A page that moved on while it was read: "Execution context was destroyed, most likely because of a navigation"
+_NAVIGATED = ("context was destroyed", "because of a navigation", "frame was detached", "navigating frame")
+LOGIN_READS, LOGIN_READ_PAUSE_S = 3, 0.8
+
+
 async def needs_login(tab_id: str) -> bool:
-    """A sign-in page: a login-like URL, or a visible password field on a page that talks about signing in."""
+    """A sign-in page: a login-like URL, or a visible password field on a page that talks about signing in. A page
+    that redirects while it is read is read again: the whole price comparison crashed on one (training, 2026-12-22);
+    one that never settles counts as no sign-in page (opening it again tells the rest)."""
     runtime = rt()
-    info = await runtime.call(runtime.evaluate_inner, tab_id, LOGIN_JS) or {}
+    info: dict[str, Any] = {}
+    for attempt in range(LOGIN_READS):
+        try:
+            info = await runtime.call(runtime.evaluate_inner, tab_id, LOGIN_JS) or {}
+            break
+        except Exception as exc:  # only a navigation is expected here; anything else is raised
+            if not any(part in str(exc).lower() for part in _NAVIGATED):
+                raise
+            if attempt == LOGIN_READS - 1:
+                logger.info("the page of tab %s kept navigating while it was checked for a sign-in", tab_id)
+                return False
+            await asyncio.sleep(LOGIN_READ_PAUSE_S)
     path = urlsplit(str(info.get("url") or "")).path.lower()
     if any(path.startswith(p) or f"{p}/" in path for p in LOGIN_PATHS):
         return True

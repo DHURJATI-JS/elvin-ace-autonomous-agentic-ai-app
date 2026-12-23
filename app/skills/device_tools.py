@@ -1145,6 +1145,11 @@ _load_handlers()
 
 
 # --------------------------------------------------------------------------- for the routing of device-controller
+#: What the device-controller skill's "no agent there" limit names that adb can reach (app/skills/phone_tools.py)
+ANDROID_THINGS = frozenset({"phone", "android", "android phone", "android tablet", "smartphone", "smart phone",
+                            "tablet"})
+
+
 async def no_agent_there(text: str, found: dict[str, Any]) -> dict[str, str] | None:
     """"Open YouTube on my phone", "turn on the TV": no Elvin agent runs there, which is said directly. None when a
     paired device is called that (an ordinary request). ``found["thing"]``: what the user named."""
@@ -1156,10 +1161,23 @@ async def no_agent_there(text: str, found: dict[str, Any]) -> dict[str, str] | N
         return None
     async with get_sessionmaker()() as db:
         agents = list((await db.execute(select(Device).where(Device.kind == "agent"))).scalars().all())
+        phones = await svc.connected_phones(db)
     if svc.find_device_in_text(text, agents)[0] is not None:
         return None
-    thing = str(found.get("thing") or "").lower()
+    thing = " ".join(str(found.get("thing") or "").lower().split())
+    android = thing in ANDROID_THINGS
+    if android and any(p["state"] == "device" for p in phones):
+        return None  # an Android phone is connected to a paired computer: the phone.* tools reach it
     shown = {"tv": "TV", "smart tv": "smart TV", "iphone": "iPhone", "ipad": "iPad"}.get(thing, thing)
+    if android:
+        why = ("no Android phone is connected to a computer with the Elvin agent. Plug it in with USB debugging on, or "
+               "pair it for wireless debugging on the [Devices page](/devices) - then I can open pages and apps, take "
+               "screenshots and, with your OK, tap and type on it.")
+    elif thing in ("iphone", "ipad"):
+        why = "Apple lets no other computer control an iPhone or iPad, so there is no Elvin agent for them."
+    else:
+        why = ("I can only act on computers (Windows, macOS or Linux) that run the Elvin agent and on Android phones "
+               "connected to them; there is none for TVs, consoles or smart-home devices.")
     names = ", ".join(d.name for d in agents if svc.device_online(d))
-    return {"shown": shown, "instead": f"a paired computer instead (online now: {names})." if names else
+    return {"shown": shown, "why": why, "instead": f"a paired computer instead (online now: {names})." if names else
             "a computer instead - pair one on the [Devices page](/devices)."}

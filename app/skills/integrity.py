@@ -401,6 +401,14 @@ def verify(data: bytes, *, filename: str, builtin: bool, dry: bool = True) -> Re
     add(Check("front_matter", "JSON front matter (---json … ---) parses", True))
     report.manifest = manifest
     report.body = body
+    wanted = (manifest.get("compatibility") or {}).get("min_app_version") \
+        if isinstance(manifest.get("compatibility"), dict) else None
+    if isinstance(wanted, str) and S.version_greater(wanted, APP_VERSION):
+        # made for a newer Elvin Ace: say so, instead of the schema errors its new parts would cause here
+        add(Check("compatibility", "Compatible with this app version and platform", False,
+                  detail=f"made for Elvin Ace {wanted} or newer (this is {APP_VERSION}): update Elvin Ace, or use a "
+                         f"version of the skill made for {APP_VERSION} or older"))
+        return report
 
     errors = sorted(_MANIFEST_VALIDATOR.iter_errors(manifest), key=lambda e: list(e.absolute_path))
     schema_ok = not errors
@@ -654,6 +662,11 @@ def _compat_checks(report: Report, manifest: dict[str, Any]) -> None:
     problems = []
     if S.version_greater(comp["min_app_version"], APP_VERSION):
         problems.append(f"needs app version {comp['min_app_version']} (this is {APP_VERSION})")
+    needed = S.needed_version(manifest)
+    if needed and S.version_greater(needed[0], comp["min_app_version"]):
+        version, feature = needed
+        problems.append(f"uses {feature.split(':', 1)[1]}, which Elvin Ace has since {version}: set "
+                        f"compatibility.min_app_version to {version}, so older versions refuse it clearly")
     plats = comp["platforms"]
     here = current_platform()
     if "any" not in plats and here not in plats:

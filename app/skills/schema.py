@@ -522,6 +522,15 @@ TOOL_CONTRACT: dict[str, ContractTool] = {
         "device.claude_code": (("device", "folder", "instruction"), (), "AL"),
         "device.command": (("device", "action", "args"), (), "L"),
         "device.block": ((), ("device_id", "client_id"), "AL"),
+        "phone.list": ((), (), "L"),
+        "phone.info": ((), ("phone",), "L"),
+        "phone.screenshot": ((), ("phone",), "L"),
+        "phone.open_url": (("url",), ("phone",), "L"),
+        "phone.launch_app": (("app",), ("phone",), "L"),
+        "phone.tap": (("x", "y"), ("phone",), "AL"),
+        "phone.swipe": (("x1", "y1", "x2", "y2"), ("ms", "phone"), "AL"),
+        "phone.type": (("text",), ("phone",), "AL"),
+        "phone.key": (("key",), ("phone",), "L"),
     }),
     **_c("code", {
         "code.task": (("project", "instruction"), (), ""),
@@ -577,6 +586,35 @@ def version_greater(new: str, old: str) -> bool:
         return semver_key(new) > semver_key(old)
     except ValueError:
         return False
+
+
+#: What a skill can use that older versions of Elvin Ace do not have, with the first version that has it: a tool
+#: ("tool:<name>"), a key of ``routing`` ("routing:<key>") or of one of its intents ("intent:<key>"). A skill that uses
+#: one declares at least that ``compatibility.min_app_version``, so an older app refuses it with a clear message instead
+#: of a schema error. Nothing is ever removed from the format: a skill made for an older version always imports.
+#: The first published version: everything that is not in FEATURES_SINCE is in it
+FIRST_RELEASE = "1.0.0"
+FEATURES_SINCE: dict[str, str] = {
+    **{f"tool:phone.{name}": "1.1.0" for name in ("list", "info", "screenshot", "open_url", "launch_app", "tap",
+                                                    "swipe", "type", "key")},  # Android phones through adb
+}
+
+
+def features_used(manifest: dict[str, Any]) -> set[str]:
+    """The tools and routing keys a skill uses, named as in :data:`FEATURES_SINCE`."""
+    routing = manifest.get("routing") if isinstance(manifest.get("routing"), dict) else {}
+    tools = set(manifest.get("tools") or ())
+    tools |= {s.get("tool") for s in manifest.get("procedure") or () if isinstance(s, dict) and s.get("tool")}
+    tools |= {t for r in routing.get("intents") or () if isinstance(r, dict) for t in r.get("tools") or ()}
+    tools |= {s.get("tool") for s in routing.get("steps") or () if isinstance(s, dict) and s.get("tool")}
+    out = {f"tool:{t}" for t in tools if isinstance(t, str)} | {f"routing:{k}" for k in routing}
+    return out | {f"intent:{k}" for r in routing.get("intents") or () if isinstance(r, dict) for k in r}
+
+
+def needed_version(manifest: dict[str, Any]) -> tuple[str, str] | None:
+    """``(version, feature)`` of the newest feature the skill uses that is listed in :data:`FEATURES_SINCE`."""
+    found = [(v, f) for f in features_used(manifest) if (v := FEATURES_SINCE.get(f))]
+    return max(found, key=lambda vf: semver_key(vf[0])) if found else None
 
 
 def next_version(version: str) -> str:

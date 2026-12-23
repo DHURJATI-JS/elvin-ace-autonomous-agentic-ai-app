@@ -9,6 +9,7 @@ Progress is written to the terminal at every step so the user always sees what i
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import re
 import time
@@ -16,6 +17,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from sqlalchemy import or_, select
+from sqlalchemy.orm.exc import StaleDataError
 
 from app.core.limits import plan_steps_for
 from app.db.session import get_sessionmaker
@@ -320,7 +322,8 @@ async def _embed_message(message_id: int, text: str) -> None:
         msg = await db.get(Message, message_id)
         if msg is not None:
             msg.embedding = vec
-            await db.commit()
+            with contextlib.suppress(StaleDataError):  # the chat was deleted meanwhile: nothing left to embed
+                await db.commit()
 
 
 async def _media_context(ctx: JobContext, user_message_id: int, user_text: str) -> str:
@@ -551,6 +554,10 @@ async def chat_turn(ctx: JobContext, payload: dict[str, Any]) -> dict[str, Any]:
     if status == "done":
         before = "\n".join(m["content"] for m in messages if m["role"] != "system" and isinstance(m["content"], str))
         text = closing_offer.trim(text, user_text, chat=before, tools=bool(meta.get("researched")))
+    docs = meta.get("docs") if isinstance(meta.get("docs"), dict) else None
+    if status == "done" and docs and "/help/" not in text and str(docs.get("url") or "").startswith("/help/"):
+        # the user guide section the answer is based on, when the model named none (training, 2026-12-23)
+        text = f"{text.rstrip()}\n\n[{docs.get('label') or 'User guide'}]({docs['url']})"
     meta["latency_ms"] = int((time.monotonic() - started) * 1000)
     steps = await steps_so_far(ctx.job_id)  # saved with the answer: the same steps after a reload, on every device
     if steps:

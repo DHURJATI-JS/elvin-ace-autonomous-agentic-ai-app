@@ -28,7 +28,7 @@ from app.services import location, table_values
 from app.services.insights import chart_image, costs, excel, feeds, market, scam, scheduler, trips
 from app.services.insights import viz as viz_svc
 from app.services.insights.common import DISCLAIMERS, Reporter, one_line
-from app.services.llm_router import LLMUnavailable
+from app.services.llm_router import LLMUnavailable, StreamBroken
 from app.skills import routing
 from app.skills.tools import ToolContext, tool
 
@@ -41,6 +41,9 @@ async def _safe(coro: Awaitable[dict[str, Any]]) -> dict[str, Any]:
         return await coro
     except LLMUnavailable as exc:
         return {"ok": False, "error": f"No AI model is reachable right now ({str(exc)[:200]}).", "retryable": True}
+    except StreamBroken as exc:  # the skill handler crashed with it (training, 2026-12-22)
+        return {"ok": False, "error": f"The AI model stopped in the middle of its answer ({str(exc)[:200]}). Please "
+                                      "try again.", "retryable": True}
     except HTTPException as exc:
         return {"ok": False, "error": str(exc.detail)}
     except (ValueError, LookupError, PermissionError, market.SourceBlocked) as exc:

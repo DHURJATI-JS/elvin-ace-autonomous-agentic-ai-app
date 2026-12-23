@@ -71,7 +71,7 @@ NEEDS: dict[str, tuple[str, ...]] = {
     "notes.": ("notes",), "todo.": ("notes",), "reminder.": ("notes",),
     "contacts.": ("contacts",), "people.": ("contacts",),
     "email.": ("mail",), "guard.": ("mail",), "social.": ("mail",),
-    "device.": ("devices",), "system.": ("devices",), "schedule.": ("devices",),
+    "device.": ("devices",), "phone.": ("devices",), "system.": ("devices",), "schedule.": ("devices",),
     "browser.": ("browser",), "extension.": ("browser",),
     "knowledge.": ("knowledge",), "scam.": ("knowledge",),
     "code.": ("code",), "github.": ("code",), "models.": ("code", "devices"),

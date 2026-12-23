@@ -315,6 +315,16 @@ _FLOW_ROWS: dict[str, tuple[str | None, str]] = {
     # an allow-listed console command: ipconfig / whoami / systeminfo ... only read ("read" in flow()); ping / tracert /
     # nslookup reach a host the AI names and sfc / DISM / chkdsk change the system
     "device.run_console": (PRIVATE, EGRESS),
+    # Android phones through a paired computer (app/skills/phone_tools.py): screens and apps are private, input acts
+    "phone.list": (PRIVATE, READ),
+    "phone.info": (PRIVATE, READ),
+    "phone.screenshot": (PRIVATE, READ),
+    "phone.open_url": (PRIVATE, EGRESS),
+    "phone.launch_app": (PRIVATE, EGRESS),
+    "phone.tap": (PRIVATE, EGRESS),
+    "phone.swipe": (PRIVATE, EGRESS),
+    "phone.type": (PRIVATE, EGRESS),
+    "phone.key": (PRIVATE, EGRESS),
     # code
     "code.task": (PRIVATE, EGRESS),  # a coding agent that edits and runs things
     "code.run": (PRIVATE, EGRESS),

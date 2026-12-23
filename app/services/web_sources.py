@@ -353,6 +353,8 @@ def prompt_block(runs: Iterable[Run], question: str = "") -> str:
         for n, s in numbered:
             if s.read:
                 lines.append(link(n, s) + (f" - page dated {s.date}" if s.date else ""))
+                if s.snippet:  # "Get Node.js v26.15.1 LTS": the passages had only "v26" (training, 2026-12-23)
+                    lines.append(f"Its search result said: {clean_text(s.snippet, SNIPPET_CHARS)}")
                 lines.append(passages(s.text, question, room) or "(no readable text)")
     if not listed[-1].read:
         lines.append(("Other search results" if listed[0].read else "Search results for this answer")
@@ -365,7 +367,8 @@ def prompt_block(runs: Iterable[Run], question: str = "") -> str:
         f"\"... opened in 1932 [1].\" Only {numbers} exist: never use another number or a link that is not listed, and "
         "do not write a list of sources at the end (the app shows them under your reply). For facts that change "
         "(versions, prices, results, office holders, news) say which date they are from, and take the newest one the "
-        "sources give. If the sources disagree, say so and cite both sides. If they do not answer the question, say "
+        "sources give. Write numbers exactly as the sources do: a version with all its parts, a price with its "
+        "currency. If the sources disagree, say so and cite both sides. If they do not answer the question, say "
         "that plainly.")
     return "\n".join(lines)
 

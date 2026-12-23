@@ -240,6 +240,10 @@ async def reminder_upcoming(ctx: ToolContext, hours: float = 24) -> dict[str, An
 
 
 # =============================================================================== contacts
+#: A person's name as a query: one to four capitalised words ("Sam", "Soaktest Nobody", "Mary-Ann O'Neil")
+_PERSON = re.compile(r"(?:\p{Lu}[\p{L}'’.-]*)(?:\s+\p{Lu}[\p{L}'’.-]*){0,3}")
+
+
 @tool("contacts.find", "Find contacts by name, e-mail, phone, tag or handle; without query: all of them by name.",
       category="comms",
       params=_schema({"query": {"type": "string", "maxLength": 200},
@@ -252,6 +256,24 @@ async def contacts_find(ctx: ToolContext, query: str = "", limit: int = 8) -> di
         await db.commit()
     for c in items:
         c.pop("notes", None)
+    if _PERSON.fullmatch(query.strip()) and items:
+        # "What is Soaktest Nobody's phone number?" was answered with Soaktest Riley's (training, 2026-12-22): a name
+        # asks for that person; contacts that only share a word or a note are somebody else
+        words = [w.lower() for w in re.findall(r"[^\W\d_]+", query)]
+
+        def same_name(c: dict[str, Any]) -> bool:  # "Sam" may be the start of "Samantha"; "Sam Nobody" is exact
+            own = [w.lower() for w in re.findall(r"[^\W\d_]+", str(c.get("name") or ""))]
+            if len(words) == 1:
+                return any(w.startswith(words[0]) for w in own)
+            return all(w in own for w in words)
+
+        named = [c for c in items if same_name(c)]
+        if not named:
+            others = ", ".join(str(c.get("name")) for c in items[:5])
+            return {"ok": True, "count": 0, "items": [], "other_people": [c.get("name") for c in items[:5]],
+                    "message": f"No contact is named “{query.strip()}”. These are other people, not that person: "
+                               f"{others}."}
+        items = named
     return {"ok": True, "count": len(items), "items": items}
 
 

@@ -30,11 +30,17 @@ from app.models.chat import Message
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["STEP", "Complete", "Earlier", "complete", "edits", "faithful", "items_from", "leans", "load", "plainly",
-           "prompt_lines", "put_answer"]
+__all__ = ["NOTHING_NEW", "STEP", "Complete", "Earlier", "complete", "edits", "faithful", "items_from", "leans", "load",
+           "plainly", "prompt_lines", "put_answer", "works_on_the_answer"]
 
 #: The id under which the last answer is an earlier result: ``{{steps.last.text}}``.
 STEP = "last"
+#: For the answer to a follow-up that could not be written in full after a reply that looked something up: "and
+#: tomorrow?" after the weather in Oslo got a made-up forecast (training, 2026-12-22).
+NOTHING_NEW = ("This message goes on with the chat, but nothing new was looked up for it. Use only what the earlier "
+               "answers of this chat say. Never make up figures, forecasts, prices, dates or other facts that are not "
+               "there. When the answer needs new data, say in one sentence that you could not look it up and ask the "
+               "user to ask again in full.")
 LOOK_BACK = 10  # messages of this chat that are looked at
 REQUESTS, REQUEST_CHARS = 3, 400
 ITEMS, TITLE_CHARS = 12, 80
@@ -245,7 +251,13 @@ _GOES_ON = re.compile(r"^\W*(?:and|also|but|or|then|plus|now|actually|no,?\s+\w+
 _EDIT = re.compile(
     r"^\W*(?:(?:please|pls|now|then|ok(?:ay)?)[\s,]+)*(?:add|put|insert|include|remove|delete|drop|take\s+(?:out|off)|"
     r"change|update|replace|rename|move|set|raise|lower|increase|decrease|sort|order|group|total|sum|shorten|expand|"
-    r"extend|continue|translate|convert|mark|undo|cancel|postpone|reschedule|finish|complete)\b", re.I)
+    r"extend|continue|translate|convert|mark|undo|cancel|postpone|reschedule|finish|complete)\b|"
+    # "a bit more formal please", "even shorter": how the last thing should change (training, 2026-12-23: "a bit more
+    # formal please" was answered with a made-up "revised draft" and the draft stayed as it was)
+    r"^\W*(?:(?:please|pls|now|then|ok(?:ay)?|and)[\s,]+)*(?:(?:(?:a\s+)?(?:bit|little|lot|tad)|much|even|way|slightly|"
+    r"somewhat|far)\s+)?(?:more|less)\s+(?!(?:and|than|or|of)\b)\p{L}{3,}(?:[\s,]+\p{L}+){0,3}\W*$|"
+    r"^\W*(?:(?:a\s+)?(?:bit|little|tad)|much|even|way|slightly|far)\s+\p{L}{2,}(?:er|ier)\b(?:[\s,]+\p{L}+){0,3}\W*$",
+    re.I)
 _NAMES_ITS_PLACE = re.compile(
     r"\b(?:to|in|into|on|from|of)\s+(?:my|the|our|a|an)\s+\w|\b(?:to-?dos?|reminders?|notes?|contacts?|calendar|"
     r"playlist|e-?mails?|files?|folder)\b", re.I)
@@ -355,6 +367,9 @@ _OURS = frozenset("""
     today tonight tomorrow yesterday noon midnight morning afternoon evening night weekend monday tuesday wednesday
     thursday friday saturday sunday january february march april may june july august september october november
     december
+    will going been being does doing there here some much many each every both still
+    modify modified rewrite rewritten revise revised reword reworded rephrase rephrased adjust adjusted alter altered
+    amend amended polish polished tweak redo improve improved lengthen simplify tone style wording
 """.split())  # noqa: SIM905 - readable as words
 
 
@@ -375,10 +390,14 @@ def _in_front(text: str, full: str) -> bool:
 
 def faithful(full: str, text: str, earlier: Earlier) -> bool:
     """Nothing invented and nothing lost: every number, address and link of the completed request comes from the user's
-    messages or from the names of the user's things; the numbers and the words of the last message are still there."""
+    messages or from the names of the user's things; the numbers and the words of the last message are still there.
+    The names of the tools of the last reply are no invention either: "and tomorrow?" after the weather in Oslo is
+    "What will the weather be in Oslo tomorrow?" (refused, it was answered with a made-up forecast; training,
+    2026-12-22)."""
     if not _kept(text, full) or _in_front(text, full):
         return False
-    given = " ".join([text, earlier.offer, *earlier.requests, *(_describe(i) for i in earlier.items)]).lower()
+    tools = (re.sub(r"[._]", " ", t) for t in earlier.tools)  # "weather.forecast": the app's words, never a page's
+    given = " ".join([text, earlier.offer, *earlier.requests, *(_describe(i) for i in earlier.items), *tools]).lower()
     if _new_words(full, given):
         return False
     known = {h.strip(".,:") for h in _HARD.findall(given)}
@@ -496,6 +515,21 @@ def said_time(text: str) -> str:
 def edits(text: str) -> bool:
     """"add water 450", "and bread too": goes on with what the last reply did."""
     return bool(_EDIT.match(text or "") or _GOES_ON.match(text or ""))
+
+
+#: Work on the last answer itself, as :func:`complete` writes it: "Translate your last answer, the poem about rain,
+#: into German"
+_ON_THE_ANSWER = re.compile(
+    r"^\W*(?:please\s+)?(?:translate|summari[sz]e|shorten|lengthen|expand|rewrite|rephrase|reword|paraphrase|simplify|"
+    r"explain|continue|improve|polish|correct|proof-?read)\b[^.!?\n]{0,40}?\b(?:your|the)\s+(?:last|previous)\s+"
+    r"(?:answer|reply|response|message|text)\b", re.I)
+
+
+def works_on_the_answer(text: str) -> bool:
+    """"Translate your last answer into German": the answer model does it with the chat, it needs no tool. The model
+    that guesses intents took it for a web search and a voice output (training, 2026-12-23). A request that needs a
+    tool as well ("... and save it as a note") is matched by that skill's words first."""
+    return bool(_ON_THE_ANSWER.match(text or ""))
 
 
 async def complete(text: str, earlier: Earlier) -> Complete | None:

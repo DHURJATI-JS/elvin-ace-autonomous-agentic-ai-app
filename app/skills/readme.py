@@ -136,6 +136,20 @@ def sync_version(text: str, version: str) -> str:
     return text[:found.start()] + version + text[found.end():]
 
 
+_NEEDS = regex.compile(r"(needs Elvin Ace )(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)( or newer)")
+
+
+def sync_needs(text: str, min_version: str) -> str:
+    """``text`` with ``min_version`` as the "needs Elvin Ace X or newer" of its Version section."""
+    heading = next((m for m in _HEADING.finditer(text) if m.group(1).strip().lower() == "version"), None)
+    if heading is None:
+        return text
+    nxt = _HEADING.search(text, heading.end())
+    end = nxt.start() if nxt is not None else len(text)
+    section = _NEEDS.sub(lambda m: m.group(1) + min_version + m.group(3), text[heading.end():end], count=1)
+    return text[:heading.end()] + section + text[end:]
+
+
 # --------------------------------------------------------------------------- the routing section
 def routing_section(manifest: dict[str, Any]) -> str:
     """The text under "## Routing": what ``routing`` in the skill file tells the app, in plain words."""

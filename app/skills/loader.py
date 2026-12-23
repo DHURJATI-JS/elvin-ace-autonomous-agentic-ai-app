@@ -29,6 +29,7 @@ import contextlib
 import json
 import logging
 import os
+import shutil
 import tempfile
 import weakref
 from collections.abc import Awaitable, Callable, Sequence
@@ -830,6 +831,7 @@ async def install(data: bytes, *, filename: str, source: str, load: bool = True,
             await db.commit()
             data_out = skill_dict(row)
         _write_readme(target, readme_text)
+    await _write_standalone(name)
     await sync(None, "skill", "create" if created else "update", name, data_out)
     _embed_later(name, report.checksum)
     await log_activity(f"Skill '{name}' v{manifest['version']} installed ({source}) - "
@@ -985,6 +987,20 @@ async def _readme_job(ctx: JobContext, payload: dict[str, Any]) -> dict[str, Any
     return {"ok": True, "name": name, "by": by}
 
 
+def standalone_dir(name: str) -> Path:
+    """skills/custom/_standalone/<name>: a custom skill as a folder that works on its own, ready to publish."""
+    return custom_dir() / packages.CUSTOM_STANDALONE / name
+
+
+async def _write_standalone(name: str) -> None:
+    """Every new skill gets its standalone folder too (the user, 2026-12-22). Never undoes an install."""
+    try:
+        pkg = await export_package(name)
+        await asyncio.to_thread(packages.write_folder, pkg, standalone_dir(name))
+    except Exception as exc:  # noqa: BLE001 - the skill is installed; only its ready-to-publish copy is missing
+        logger.warning("the standalone folder of skill %s was not written: %s", name, exc)
+
+
 async def export_package(name: str) -> packages.Package:
     """The standalone package (skill file, README.md, skill.json) of a registered skill whose file still matches its
     checksum."""
@@ -1105,6 +1121,8 @@ async def delete_custom(name: str, *, actor: str = "user") -> dict[str, Any]:
             if path.is_file():
                 path.unlink()
             _remove_readme(path)
+        with contextlib.suppress(OSError):
+            shutil.rmtree(standalone_dir(name))
         await db.delete(row)
         await db.commit()
     await sync(None, "skill", "delete", name)
