@@ -15,7 +15,7 @@ hardware with your own models, shows every step while it works, and asks before 
 > damage from using it. AI output can be wrong and is never medical, legal or financial advice. You approve the risky
 > actions, and you are responsible for what you approve. Read [Critical: before you use it](#critical-before-you-use-it).
 
-## Why Elvin
+## Why Elvin Ace?
 
 | | |
 |---|---|
